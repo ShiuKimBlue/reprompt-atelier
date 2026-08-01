@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { ArrowUp } from 'lucide-react'
+import { useSmoothScroll } from '@/hooks/useSmoothScroll'
 
 interface ScrollToTopButtonProps {
   scrollContainerRef: React.RefObject<HTMLDivElement | null>
@@ -8,6 +9,7 @@ interface ScrollToTopButtonProps {
 
 export function ScrollToTopButton({ scrollContainerRef, targetRef }: ScrollToTopButtonProps) {
   const [visible, setVisible] = useState(false)
+  const { scrollElementIntoView } = useSmoothScroll()
 
   useEffect(() => {
     const container = scrollContainerRef.current
@@ -15,26 +17,32 @@ export function ScrollToTopButton({ scrollContainerRef, targetRef }: ScrollToTop
 
     const handleScroll = () => {
       const { scrollTop, scrollHeight, clientHeight } = container
-      setVisible(scrollHeight - scrollTop - clientHeight < 200)
+      const scrollable = scrollHeight - clientHeight > 120
+      setVisible(scrollable && scrollTop > 360)
     }
 
+    handleScroll()
+    const resizeObserver = new ResizeObserver(handleScroll)
+    resizeObserver.observe(container)
+    if (container.firstElementChild) resizeObserver.observe(container.firstElementChild)
     container.addEventListener('scroll', handleScroll, { passive: true })
-    return () => container.removeEventListener('scroll', handleScroll)
+    return () => {
+      resizeObserver.disconnect()
+      container.removeEventListener('scroll', handleScroll)
+    }
   }, [scrollContainerRef])
 
   const handleClick = useCallback(() => {
-    targetRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [targetRef])
+    scrollElementIntoView(targetRef.current, { behavior: 'smooth', block: 'start' })
+  }, [scrollElementIntoView, targetRef])
 
   if (!visible) return null
 
   return (
     <button
+      type="button"
       onClick={handleClick}
-      className="fixed bottom-6 right-[10px] z-50 w-9 h-9 rounded-lg border cursor-pointer
-        flex items-center justify-center transition-all duration-300 ease-out outline-none
-        bg-[rgba(76,136,255,0.1)] border-[rgba(76,136,255,0.22)]
-        scroll-top-btn-enter"
+      className="scroll-top-btn-enter absolute bottom-6 right-[10px] z-40 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-[rgba(76,136,255,0.22)] bg-[rgba(76,136,255,0.1)] outline-none transition-all duration-300 ease-out focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]"
       style={{
         boxShadow: '0 0 16px rgba(76,136,255,0.12), 0 0 32px rgba(76,136,255,0.06)',
       }}

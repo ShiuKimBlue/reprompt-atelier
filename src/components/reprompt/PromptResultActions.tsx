@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Check, Copy, RotateCcw } from 'lucide-react'
+import { Check, Copy, RotateCcw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 
 interface PromptResultActionsProps {
   content: string
@@ -10,16 +10,12 @@ interface PromptResultActionsProps {
 }
 
 export function PromptResultActions({ content, onRetry, align = 'left', className = '' }: PromptResultActionsProps) {
-  const [copied, setCopied] = useState(false)
+  const { status, copy } = useCopyToClipboard()
 
   if (!content && !onRetry) return null
 
-  const handleCopy = async () => {
-    if (!content) return
-    await navigator.clipboard.writeText(content)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
+  const copied = status === 'copied'
+  const failed = status === 'failed'
 
   return (
     <div className={`mt-2 flex gap-1.5 ${align === 'right' ? 'justify-end' : 'justify-start'} ${className}`}>
@@ -27,12 +23,18 @@ export function PromptResultActions({ content, onRetry, align = 'left', classNam
         <Button
           variant="ghost"
           size="icon"
-          onClick={handleCopy}
-          className="h-8 w-8 rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-          aria-label={copied ? '已复制' : '复制'}
-          title={copied ? '已复制' : '复制'}
+          onClick={() => { void copy(content) }}
+          className={`h-8 w-8 rounded-lg hover:bg-[var(--bg-hover)] ${
+            copied
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : failed
+                ? 'text-red-500'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+          }`}
+          aria-label={copied ? '已复制' : failed ? '复制失败' : '复制'}
+          title={copied ? '已复制' : failed ? '复制失败，请手动选中复制' : '复制'}
         >
-          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          {copied ? <Check className="h-4 w-4" /> : failed ? <X className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         </Button>
       )}
       {onRetry && (

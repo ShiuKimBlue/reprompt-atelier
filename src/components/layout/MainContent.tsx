@@ -29,9 +29,9 @@ export function MainContent() {
       <Button
         type="button"
         variant="ghost"
-        size="icon-sm"
+        size="icon-lg"
         onClick={() => setMobileSidebarOpen(true)}
-        className="absolute left-[10px] top-[10px] z-50 md:hidden"
+        className="absolute left-[10px] top-[10px] z-40 h-9 w-9 rounded-xl bg-[var(--bg-main)]/80 backdrop-blur-sm md:hidden"
         aria-label="打开导航"
         title="打开导航"
       >

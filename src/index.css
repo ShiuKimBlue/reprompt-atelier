@@ -162,11 +162,11 @@
   50% { transform: scale(1.15); opacity: 0.4; }
 }
 
-/* Carousel per-phrase fade + slide (3s per phrase, React state cycles content) */
+/* Carousel per-phrase fade + slide (4.2s animation within 4.5s interval for comfortable reading) */
 @keyframes fadeSlideIn {
   0% { opacity: 0; transform: translateY(8px); }
-  10% { opacity: 1; transform: translateY(0); }
-  85% { opacity: 1; transform: translateY(0); }
+  9% { opacity: 1; transform: translateY(0); }
+  88% { opacity: 1; transform: translateY(0); }
   100% { opacity: 0; transform: translateY(-8px); }
 }
 
@@ -410,7 +410,7 @@
   left: 0;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: 12px;
   border: 2px solid #FBBF24;
   pointer-events: none;
   z-index: 49;
@@ -455,6 +455,23 @@ code {
   scrollbar-gutter: stable;
 }
 
+/* Hide scrollbar utility for horizontal pill strips */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Freeze color/surface transitions during atomic light<->dark switch while allowing keyframe flashes */
+[data-theme-switching] *,
+[data-theme-switching] *::before,
+[data-theme-switching] *::after {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+
 /* Scrollbar — light mode */
 ::-webkit-scrollbar {
   width: 6px;
@@ -492,8 +509,10 @@ code {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 
   .hero-particle {
@@ -509,8 +528,26 @@ code {
     transform: none;
   }
 
+  .reprompt-hero-exit,
+  .reprompt-hero-enter,
+  .reprompt-workspace-enter,
+  .reprompt-workspace-exit,
+  .reprompt-workspace-header-enter,
+  .reprompt-workspace-header-exit,
+  .reprompt-workspace-content-enter,
+  .reprompt-composer-enter,
+  .reprompt-composer-exit,
+  .grimoire-hero-exit,
+  .grimoire-hero-enter,
+  .grimoire-reader-enter,
+  .grimoire-reader-exit,
+  .grimoire-nav-enter,
   .grimoire-content-enter,
-  .grimoire-content-exit {
+  .grimoire-content-exit,
+  .bulb-flash,
+  .bulb-glow-on,
+  .bulb-ripple-effect,
+  .scroll-top-btn-enter {
     animation: none !important;
   }
 }
@@ -524,8 +561,8 @@ code {
   --bg-hover: #F0F2F5;
   --bg-code: #F5F7FA;
   --text-primary: #1A1A1A;
-  --text-secondary: #666666;
-  --text-muted: #999999;
+  --text-secondary: #5C5C5C;
+  --text-muted: #707070;
   --accent-primary: #4C88FF;
   --accent-hover: #3A78F0;
   --accent-light: #EBF2FF;
@@ -540,8 +577,8 @@ code {
   --bg-hover: #2D2D2D;
   --bg-code: #1E1E2E;
   --text-primary: #E0E0E0;
-  --text-secondary: #A0A0A0;
-  --text-muted: #6B6B6B;
+  --text-secondary: #B0B0B0;
+  --text-muted: #949494;
   --accent-primary: #4C88FF;
   --accent-hover: #6AA0FF;
   --accent-light: #1A2B4D;

@@ -27,7 +27,7 @@ export function GrimoireView() {
   const [chapters] = useState<GrimoireChapter[]>(indexData.chapters as GrimoireChapter[])
   const [transition, setTransition] = useState<GrimoireTransition>('idle')
   const [isMobileViewport, setIsMobileViewport] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches,
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches,
   )
   const [navDrawerOpen, setNavDrawerOpen] = useState(false)
   const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -45,7 +45,7 @@ export function GrimoireView() {
   useEffect(() => clearTransitionTimer, [clearTransitionTimer])
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(max-width: 767px)')
+    const mediaQuery = window.matchMedia('(max-width: 1023px)')
     const syncViewport = () => {
       const mobile = mediaQuery.matches
       setIsMobileViewport(mobile)
@@ -185,7 +185,7 @@ export function GrimoireView() {
       <>
         {/* Backdrop — below App Sidebar z-60/61 */}
         <div
-          className={`fixed inset-0 z-[55] bg-black/35 supports-[backdrop-filter]:backdrop-blur-sm md:hidden ${
+          className={`fixed inset-0 z-[55] bg-black/35 supports-[backdrop-filter]:backdrop-blur-sm lg:hidden ${
             navDrawerOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
           }`}
           style={drawerMotion}
@@ -198,7 +198,7 @@ export function GrimoireView() {
           aria-modal="true"
           aria-label="章节目录"
           aria-hidden={!navDrawerOpen}
-          className={`fixed inset-y-0 left-0 z-[56] flex w-[min(17rem,85vw)] max-w-[85vw] flex-col bg-[var(--bg-sidebar)] shadow-xl md:hidden ${
+          className={`fixed inset-y-0 left-0 z-[56] flex w-[min(17rem,85vw)] max-w-[85vw] flex-col bg-[var(--bg-sidebar)] shadow-xl lg:hidden ${
             navDrawerOpen ? 'translate-x-0 opacity-100' : 'pointer-events-none -translate-x-full opacity-0'
           }`}
           style={drawerMotion}

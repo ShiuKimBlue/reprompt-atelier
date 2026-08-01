@@ -58,6 +58,24 @@ function migrateLegacySettings(state: unknown): SettingsState {
   return next as SettingsState
 }
 
+let themeSwitchRaf1 = 0
+let themeSwitchRaf2 = 0
+
+function applyThemeAtomically(dark: boolean) {
+  const root = document.documentElement
+  root.setAttribute('data-theme-switching', 'true')
+  root.setAttribute('data-theme', dark ? 'dark' : 'light')
+  if (themeSwitchRaf1) cancelAnimationFrame(themeSwitchRaf1)
+  if (themeSwitchRaf2) cancelAnimationFrame(themeSwitchRaf2)
+  themeSwitchRaf1 = requestAnimationFrame(() => {
+    themeSwitchRaf1 = 0
+    themeSwitchRaf2 = requestAnimationFrame(() => {
+      themeSwitchRaf2 = 0
+      root.removeAttribute('data-theme-switching')
+    })
+  })
+}
+
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
@@ -65,11 +83,11 @@ export const useSettingsStore = create<SettingsState>()(
       updateSettings: (settings) => set((state) => ({ ...state, ...settings })),
       toggleDarkMode: () => set((state) => {
         const newDark = !state.darkMode
-        document.documentElement.setAttribute('data-theme', newDark ? 'dark' : 'light')
+        applyThemeAtomically(newDark)
         return { darkMode: newDark }
       }),
       resetSettings: () => {
-        document.documentElement.setAttribute('data-theme', DEFAULT_SETTINGS.darkMode ? 'dark' : 'light')
+        applyThemeAtomically(DEFAULT_SETTINGS.darkMode)
         set(DEFAULT_SETTINGS)
       },
     }),

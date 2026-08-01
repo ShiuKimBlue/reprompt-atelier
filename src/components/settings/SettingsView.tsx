@@ -56,6 +56,10 @@ const MODE_META: Record<SettingsMode, { icon: typeof Zap; title: string; descrip
   },
 }
 
+function hasCompleteConfig(config: Pick<ModelConfig, 'baseUrl' | 'apiKey' | 'model'>): boolean {
+  return Boolean(config.baseUrl.trim() && config.apiKey.trim() && config.model.trim())
+}
+
 function getModelConfigStatus(config: ModelConfig): 'empty' | 'partial' | 'complete' {
   const fields = [config.baseUrl.trim(), config.apiKey.trim(), config.model.trim()]
   const filledCount = fields.filter(Boolean).length
@@ -174,6 +178,7 @@ export function SettingsView() {
 
   useEffect(() => {
     queueMicrotask(() => {
+      pageRef.current?.scrollTo({ top: 0 })
       setExpandedPanel(defaultPromptPanelForMode(activeSettingsMode))
       setExpandedModelPanel(defaultModelPanelForMode(activeSettingsMode))
       resetOverscrollState(overscrollRef.current)
@@ -206,6 +211,7 @@ export function SettingsView() {
   const meta = MODE_META[activeSettingsMode]
   const ModeIcon = meta.icon
   const pullProgress = Math.min(1, Math.abs(edgePull) / OVERSCROLL_MAX_PULL)
+  const hasCompleteMainBrain = hasCompleteConfig(settings)
 
   const pageMotionStyle = (() => {
     if (prefersReducedMotion) {
@@ -471,8 +477,24 @@ export function SettingsView() {
     const el = pageRef.current
     if (!el) return
 
+    const hasInnerScrollRoom = (target: EventTarget | null, deltaY: number) => {
+      let node = target instanceof Element ? target : null
+      while (node && node !== el) {
+        if (node.scrollHeight > node.clientHeight + 1) {
+          const { overflowY } = window.getComputedStyle(node)
+          if (overflowY === 'auto' || overflowY === 'scroll') {
+            if (deltaY > 0 && node.scrollTop + node.clientHeight < node.scrollHeight - 1) return true
+            if (deltaY < 0 && node.scrollTop > 1) return true
+          }
+        }
+        node = node.parentElement
+      }
+      return false
+    }
+
     const onWheel = (event: WheelEvent) => {
       if (wheelLockRef.current) return
+      if (hasInnerScrollRoom(event.target, event.deltaY)) return
 
       const atTop = el.scrollTop <= 0
       const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 2
@@ -506,6 +528,11 @@ export function SettingsView() {
       const y = e.touches[0].clientY
       const deltaY = touchStartYRef.current - y // match wheel: positive = scroll down / next
       touchStartYRef.current = y
+
+      if (overscrollRef.current.amount <= 0 && hasInnerScrollRoom(e.target, deltaY)) {
+        touchAtBoundaryRef.current = null
+        return
+      }
 
       const atTop = el.scrollTop <= 0
       const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 2
@@ -612,17 +639,17 @@ export function SettingsView() {
   }, [hasUnsavedChanges])
 
   return (
-    <div className="h-full overflow-hidden">
-      <div className="sticky top-0 z-10 border-b border-[var(--border-color)] bg-[var(--bg-main)]/95 p-2 backdrop-blur supports-[backdrop-filter]:bg-[var(--bg-main)]/85">
-        <div className="mx-auto flex h-10 w-full max-w-3xl items-center gap-3 px-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-light)]">
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="shrink-0 border-b border-[var(--border-color)] bg-[var(--bg-main)] p-2">
+        <div className="mx-auto flex h-10 w-full max-w-3xl items-center gap-3 pl-12 pr-12 md:pl-4 md:pr-14 xl:px-4">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-light)]">
             <ModeIcon className="h-5 w-5 text-[var(--accent-primary)]" />
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-semibold text-[var(--text-primary)]">核心设定 · {meta.title}</h1>
-            <p className="text-sm text-[var(--text-muted)]">{meta.description}</p>
+            <h1 className="truncate text-base font-semibold text-[var(--text-primary)] sm:text-xl">核心设定 · {meta.title}</h1>
+            <p className="hidden truncate text-xs text-[var(--text-muted)] sm:block sm:text-sm">{meta.description}</p>
           </div>
-          <div className="hidden items-center gap-1 rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] px-2 py-1 sm:flex">
+          <div className="hidden shrink-0 items-center gap-1 rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] px-2 py-1 sm:flex">
             {MODE_ORDER.map((mode, index) => {
               const isActive = activeSettingsMode === mode
               const isNextHint =
@@ -641,7 +668,7 @@ export function SettingsView() {
                     switchMode(mode, dir)
                   }}
                   aria-label={`切换到${MODE_META[mode].title}`}
-                  className={`h-1.5 rounded-full transition-[width,background-color] duration-200 ${
+                  className={`h-1.5 cursor-pointer rounded-full outline-none transition-[width,background-color] duration-200 focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)] ${
                     isActive
                       ? 'w-6 bg-[var(--accent-primary)]'
                       : hint
@@ -658,14 +685,20 @@ export function SettingsView() {
 
       <div
         ref={pageRef}
-        className="h-[calc(100%-57px)] overflow-y-auto overflow-x-hidden scrollbar-gutter-stable overscroll-y-contain"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-gutter-stable overscroll-y-contain"
       >
         <div
-          className="mx-auto w-full max-w-3xl px-6 py-8 space-y-8 will-change-transform"
+          className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8 space-y-8 will-change-transform"
           style={pageMotionStyle}
         >
           <section className="space-y-4">
-            <SectionHeader icon={Brain} title="缸中之脑" description="配置当前模式使用的模型 API" />
+            <SectionHeader
+              icon={Brain}
+              title="缸中之脑"
+              description={activeSettingsMode === 'quick'
+                ? '配置主大脑；深度优化未单独设置角色模型时默认使用此配置'
+                : '配置当前模式使用的模型 API'}
+            />
             {activeSettingsMode === 'quick' && renderQuickBrain({
               form,
               updateField,
@@ -679,6 +712,7 @@ export function SettingsView() {
               setExpandedModelPanel,
               showApiKeys,
               toggleApiKeyVisibility,
+              hasMainBrain: hasCompleteMainBrain,
             })}
             {activeSettingsMode === 'image2prompt' && renderImageBrain({
               form,
@@ -756,7 +790,7 @@ export function SettingsView() {
             />
           </section>
 
-          <div className="flex items-center justify-center gap-2 pb-4 pt-2 text-xs text-[var(--text-muted)]">
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pb-4 pt-2 text-center text-xs text-[var(--text-muted)]">
             <span>
               {modeIndex > 0
                 ? pullProgress > 0.2 && edgePull > 0
@@ -850,6 +884,7 @@ function renderDeepBrains({
   setExpandedModelPanel,
   showApiKeys,
   toggleApiKeyVisibility,
+  hasMainBrain,
 }: {
   form: SettingsForm
   updateField: UpdateField
@@ -857,6 +892,7 @@ function renderDeepBrains({
   setExpandedModelPanel: (panel: 'analyzer' | 'planner' | 'synthesizer' | 'image2Prompt' | null) => void
   showApiKeys: Record<string, boolean>
   toggleApiKeyVisibility: (id: string) => void
+  hasMainBrain: boolean
 }) {
   return (
     <div className="space-y-3">
@@ -867,6 +903,7 @@ function renderDeepBrains({
         value={form.analyzerModel}
         expanded={expandedModelPanel === 'analyzer'}
         showApiKey={Boolean(showApiKeys.analyzer)}
+        hasMainBrain={hasMainBrain}
         onToggle={() => setExpandedModelPanel(expandedModelPanel === 'analyzer' ? null : 'analyzer')}
         onChange={(value) => updateField('analyzerModel', value)}
         onClear={() => updateField('analyzerModel', createEmptyModelConfig())}
@@ -879,6 +916,7 @@ function renderDeepBrains({
         value={form.plannerModel}
         expanded={expandedModelPanel === 'planner'}
         showApiKey={Boolean(showApiKeys.planner)}
+        hasMainBrain={hasMainBrain}
         onToggle={() => setExpandedModelPanel(expandedModelPanel === 'planner' ? null : 'planner')}
         onChange={(value) => updateField('plannerModel', value)}
         onClear={() => updateField('plannerModel', createEmptyModelConfig())}
@@ -891,6 +929,7 @@ function renderDeepBrains({
         value={form.synthesizerModel}
         expanded={expandedModelPanel === 'synthesizer'}
         showApiKey={Boolean(showApiKeys.synthesizer)}
+        hasMainBrain={hasMainBrain}
         onToggle={() => setExpandedModelPanel(expandedModelPanel === 'synthesizer' ? null : 'synthesizer')}
         onChange={(value) => updateField('synthesizerModel', value)}
         onClear={() => updateField('synthesizerModel', createEmptyModelConfig())}
@@ -942,57 +981,43 @@ function renderDeepPrompts({
   }
 }) {
   return (
-    <div className="border border-[var(--border-color)] rounded-xl overflow-hidden">
-      <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[var(--border-color)] bg-gradient-to-r from-[var(--accent-light)] to-transparent">
-        <Layers className="w-4 h-4 text-[var(--accent-primary)]" />
-        <span className="text-sm font-semibold text-[var(--text-primary)]">多智能体协作</span>
-        <span className="text-xs text-[var(--text-muted)] ml-auto">3 步</span>
-      </div>
-      <PipelinePromptStep index={1} hasLine>
-        <PromptPanel
-          icon={Search}
-          label="意图分析师"
-          description="分析用户意图，扩展并结构化提示词"
-          savedValue={savedPrompts.analyzer}
-          value={form.analyzerPrompt}
-          defaultValue={ANALYZER_SYSTEM_PROMPT}
-          expanded={expandedPanel === 'analyzer'}
-          onToggle={() => setExpandedPanel(expandedPanel === 'analyzer' ? null : 'analyzer')}
-          onChange={(value) => updateField('analyzerPrompt', value)}
-          onReset={() => updateField('analyzerPrompt', ANALYZER_SYSTEM_PROMPT)}
-          borderless
-        />
-      </PipelinePromptStep>
-      <PipelinePromptStep index={2} hasLine>
-        <PromptPanel
-          icon={ListTodo}
-          label="任务调度官"
-          description="拆解子任务，生成执行蓝图"
-          savedValue={savedPrompts.planner}
-          value={form.plannerPrompt}
-          defaultValue={PLANNER_SYSTEM_PROMPT}
-          expanded={expandedPanel === 'planner'}
-          onToggle={() => setExpandedPanel(expandedPanel === 'planner' ? null : 'planner')}
-          onChange={(value) => updateField('plannerPrompt', value)}
-          onReset={() => updateField('plannerPrompt', PLANNER_SYSTEM_PROMPT)}
-          borderless
-        />
-      </PipelinePromptStep>
-      <PipelinePromptStep index={3}>
-        <PromptPanel
-          icon={Flame}
-          label="咒术合成者"
-          description="综合三源输入，合成最终可执行提示词"
-          savedValue={savedPrompts.synthesizer}
-          value={form.synthesizerPrompt}
-          defaultValue={SYNTHESIZER_SYSTEM_PROMPT}
-          expanded={expandedPanel === 'synthesizer'}
-          onToggle={() => setExpandedPanel(expandedPanel === 'synthesizer' ? null : 'synthesizer')}
-          onChange={(value) => updateField('synthesizerPrompt', value)}
-          onReset={() => updateField('synthesizerPrompt', SYNTHESIZER_SYSTEM_PROMPT)}
-          borderless
-        />
-      </PipelinePromptStep>
+    <div className="space-y-3">
+      <PromptPanel
+        icon={Search}
+        label="意图分析师"
+        description="分析用户意图，扩展并结构化提示词"
+        savedValue={savedPrompts.analyzer}
+        value={form.analyzerPrompt}
+        defaultValue={ANALYZER_SYSTEM_PROMPT}
+        expanded={expandedPanel === 'analyzer'}
+        onToggle={() => setExpandedPanel(expandedPanel === 'analyzer' ? null : 'analyzer')}
+        onChange={(value) => updateField('analyzerPrompt', value)}
+        onReset={() => updateField('analyzerPrompt', ANALYZER_SYSTEM_PROMPT)}
+      />
+      <PromptPanel
+        icon={ListTodo}
+        label="任务调度官"
+        description="拆解子任务，生成执行蓝图"
+        savedValue={savedPrompts.planner}
+        value={form.plannerPrompt}
+        defaultValue={PLANNER_SYSTEM_PROMPT}
+        expanded={expandedPanel === 'planner'}
+        onToggle={() => setExpandedPanel(expandedPanel === 'planner' ? null : 'planner')}
+        onChange={(value) => updateField('plannerPrompt', value)}
+        onReset={() => updateField('plannerPrompt', PLANNER_SYSTEM_PROMPT)}
+      />
+      <PromptPanel
+        icon={Flame}
+        label="咒术合成者"
+        description="综合三源输入，合成最终可执行提示词"
+        savedValue={savedPrompts.synthesizer}
+        value={form.synthesizerPrompt}
+        defaultValue={SYNTHESIZER_SYSTEM_PROMPT}
+        expanded={expandedPanel === 'synthesizer'}
+        onToggle={() => setExpandedPanel(expandedPanel === 'synthesizer' ? null : 'synthesizer')}
+        onChange={(value) => updateField('synthesizerPrompt', value)}
+        onReset={() => updateField('synthesizerPrompt', SYNTHESIZER_SYSTEM_PROMPT)}
+      />
     </div>
   )
 }
@@ -1138,7 +1163,7 @@ function ConnectionTestButton({ config, mode = 'text', size = 'md' }: { config: 
   const visibleError = isCurrentResult ? testError : undefined
   const variant = size === 'sm' ? 'ghost' : 'outline'
   const buttonClass = visibleStatus === 'success'
-    ? 'text-emerald-600 [data-theme=dark]:text-emerald-300 hover:!text-emerald-600 [data-theme=dark]:hover:!text-emerald-300 hover:!bg-transparent'
+    ? 'text-emerald-600 dark:text-emerald-300 hover:!text-emerald-600 dark:hover:!text-emerald-300 hover:!bg-transparent'
     : visibleStatus === 'failed'
       ? 'text-red-500 hover:!text-red-500 hover:!bg-transparent'
       : 'text-[var(--text-secondary)] hover:!bg-transparent'
@@ -1224,7 +1249,7 @@ function ApiKeyInput({
         type="button"
         onClick={onToggleVisible}
         aria-label={visible ? '隐藏 API Key' : '显示 API Key'}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] transition-colors hover:text-[var(--text-secondary)]"
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-[var(--text-muted)] transition-colors hover:text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
       >
         {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </button>
@@ -1287,6 +1312,7 @@ function ModelConfigPanel({
   value,
   expanded,
   showApiKey,
+  hasMainBrain,
   onToggle,
   onChange,
   onClear,
@@ -1300,6 +1326,7 @@ function ModelConfigPanel({
   value: ModelConfig
   expanded: boolean
   showApiKey: boolean
+  hasMainBrain: boolean
   onToggle: () => void
   onChange: (value: ModelConfig) => void
   onClear: () => void
@@ -1308,11 +1335,15 @@ function ModelConfigPanel({
   modelPlaceholder?: string
 }) {
   const status = getModelConfigStatus(value)
-  const statusLabel = status === 'complete' ? value.model : status === 'partial' ? '未完整，运行时回退' : '未配置'
+  const statusLabel = status === 'complete'
+    ? value.model
+    : status === 'partial'
+      ? (hasMainBrain ? '未完整 · 回退主大脑' : '未完整 · 缺主大脑')
+      : (hasMainBrain ? '跟随主大脑' : '未配置')
   const statusClassName = status === 'complete'
     ? 'text-[var(--accent-primary)]'
     : status === 'partial'
-      ? 'text-amber-500'
+      ? 'text-amber-600 dark:text-amber-300'
       : 'text-[var(--text-muted)]'
 
   return (
@@ -1321,14 +1352,14 @@ function ModelConfigPanel({
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
-        className={`flex w-full cursor-pointer items-center gap-3 px-4 py-3 transition-colors ${expanded ? '' : 'hover:bg-[var(--bg-hover)]'}`}
+        className={`flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-primary)]/45 ${expanded ? '' : 'hover:bg-[var(--bg-hover)]'}`}
       >
         <Icon className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
-        <div className="flex-1 text-left min-w-0">
+        <div className="flex-1 text-left min-w-0 truncate">
           <span className="text-sm font-semibold text-[var(--text-primary)]">{label}</span>
-          <span className="text-xs text-[var(--text-muted)] ml-2">{description}</span>
+          <span className="hidden text-xs text-[var(--text-muted)] ml-2 sm:inline">{description}</span>
         </div>
-        <span className={`text-xs shrink-0 ${statusClassName}`}>{statusLabel}</span>
+        <span className={`max-w-[140px] truncate text-xs shrink-0 sm:max-w-[200px] ${statusClassName}`}>{statusLabel}</span>
         <ChevronDown
           className={`w-4 h-4 text-[var(--text-muted)] shrink-0 transition-transform duration-200 ml-1 ${
             expanded ? 'rotate-180' : ''
@@ -1361,18 +1392,6 @@ function ModelConfigPanel({
           </div>
         </div>
       )}
-    </div>
-  )
-}
-
-function PipelinePromptStep({ index, hasLine = false, children }: { index: number; hasLine?: boolean; children: React.ReactNode }) {
-  return (
-    <div className={`flex items-stretch ${hasLine ? 'border-b border-[var(--border-color)]' : ''}`}>
-      <div className="flex flex-col items-center w-10 shrink-0 pt-3.5">
-        <div className="w-6 h-6 rounded-full bg-[var(--accent-light)] text-[var(--accent-primary)] text-xs font-bold flex items-center justify-center z-10">{index}</div>
-        {hasLine && <div className="w-0.5 flex-1 bg-[var(--border-color)] mt-1" />}
-      </div>
-      <div className="flex-1 min-w-0">{children}</div>
     </div>
   )
 }
@@ -1411,18 +1430,18 @@ function PromptPanel({
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
-        className={`flex w-full cursor-pointer items-center gap-3 px-4 py-3 transition-colors ${expanded ? '' : 'hover:bg-[var(--bg-hover)]'}`}
+        className={`flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-primary)]/45 ${expanded ? '' : 'hover:bg-[var(--bg-hover)]'}`}
       >
         <Icon className="w-4 h-4 text-[var(--accent-primary)] shrink-0" />
-        <div className="flex-1 text-left min-w-0">
+        <div className="flex-1 text-left min-w-0 truncate">
           <span className="text-sm font-semibold text-[var(--text-primary)]">{label}</span>
-          <span className="text-xs text-[var(--text-muted)] ml-2">{description}</span>
+          <span className="hidden text-xs text-[var(--text-muted)] ml-2 sm:inline">{description}</span>
         </div>
         {isCustom && (
           <span className="text-xs text-[var(--accent-primary)] shrink-0">自定义</span>
         )}
         {isUnsaved && (
-          <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-600 [data-theme=dark]:text-amber-300 shrink-0">未保存</span>
+          <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-600 dark:text-amber-300 shrink-0">未保存</span>
         )}
         <ChevronDown
           className={`w-4 h-4 text-[var(--text-muted)] shrink-0 transition-transform duration-200 ${

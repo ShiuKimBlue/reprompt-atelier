@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { RotateCcw, BookOpen, ChevronRight, ChevronLeft, Footprints, Clock, PanelLeft } from 'lucide-react'
 import { useGrimoireStore } from '@/stores/useGrimoireStore'
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import { useSmoothScroll } from '@/hooks/useSmoothScroll'
 import { MarkdownRenderer } from './MarkdownRenderer'
 import { TableOfContents } from './TableOfContents'
 import type { GrimoireChapter } from '@/types'
@@ -17,40 +17,58 @@ interface ChapterContentProps {
   onOpenNav?: () => void
 }
 
-function CatalogButton({ onOpenNav }: { onOpenNav?: () => void }) {
+function CatalogBar({ onOpenNav, title }: { onOpenNav?: () => void; title?: string }) {
   if (!onOpenNav) return null
   return (
-    <div className="mb-4 md:hidden">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={onOpenNav}
-        className="h-10 gap-2 rounded-xl border-[var(--border-color)] bg-[var(--bg-card)] px-3 text-sm font-medium text-[var(--text-primary)]"
-        aria-label="打开章节目录"
-        title="打开章节目录"
-      >
-        <PanelLeft className="h-4 w-4 text-[var(--accent-primary)]" />
-        目录
-      </Button>
+    <div className="shrink-0 border-b border-[var(--border-color)] bg-[var(--bg-main)] p-2 lg:hidden">
+      <div className="flex h-10 items-center gap-2.5 pl-12 pr-12 md:pl-4 md:pr-14">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onOpenNav}
+          className="h-9 shrink-0 gap-1.5 rounded-xl border-[var(--border-color)] bg-[var(--bg-card)] px-3 text-sm font-medium text-[var(--text-primary)]"
+          aria-label="打开章节目录"
+          title="打开章节目录"
+        >
+          <PanelLeft className="h-4 w-4 text-[var(--accent-primary)]" />
+          目录
+        </Button>
+        {title && (
+          <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--text-secondary)]">
+            {title}
+          </span>
+        )}
+      </div>
     </div>
   )
 }
 
 export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, onNavigate, onOpenNav }: ChapterContentProps) {
   const [content, setContent] = useState<string | null>(null)
+  const [loadedFileId, setLoadedFileId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [retryToken, setRetryToken] = useState(0)
   const [contentPhase, setContentPhase] = useState<'idle' | 'entering' | 'exiting'>('idle')
-  const prefersReducedMotion = usePrefersReducedMotion()
+  const { prefersReducedMotion, scrollToPosition } = useSmoothScroll()
   const addRecentItem = useGrimoireStore((state) => state.addRecentItem)
   const recentItems = useGrimoireStore((state) => state.recentItems)
   const visitedItemKeys = useGrimoireStore((state) => state.visitedItemKeys)
   const contentRef = useRef<HTMLElement>(null)
-  const retryControllerRef = useRef<AbortController | null>(null)
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const enterResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const hasContentRef = useRef(false)
+  const prefersReducedMotionRef = useRef(prefersReducedMotion)
+  const scrollToPositionRef = useRef(scrollToPosition)
+
+  useEffect(() => {
+    prefersReducedMotionRef.current = prefersReducedMotion
+  }, [prefersReducedMotion])
+
+  useEffect(() => {
+    scrollToPositionRef.current = scrollToPosition
+  }, [scrollToPosition])
 
   useEffect(() => () => {
     if (exitTimerRef.current) clearTimeout(exitTimerRef.current)
@@ -111,6 +129,7 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
     if (!fileId) {
       queueMicrotask(() => {
         setContent(null)
+        setLoadedFileId(null)
         hasContentRef.current = false
         setError(null)
         setLoading(false)
@@ -120,11 +139,18 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
     }
 
     const controller = new AbortController()
+    const reducedMotion = prefersReducedMotionRef.current
+    if (enterResetTimerRef.current) {
+      clearTimeout(enterResetTimerRef.current)
+      enterResetTimerRef.current = null
+    }
+
     // Trigger exit transition for previous content, then swap to loading/entering
-    if (!prefersReducedMotion && hasContentRef.current) {
+    if (!reducedMotion && hasContentRef.current) {
       setContentPhase('exiting')
       exitTimerRef.current = setTimeout(() => {
         setContent(null)
+        setLoadedFileId(null)
         hasContentRef.current = false
         setContentPhase('idle')
         setLoading(true)
@@ -135,6 +161,8 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
         setLoading(true)
         setError(null)
         setContent(null)
+        setLoadedFileId(null)
+        hasContentRef.current = false
         setContentPhase('idle')
       })
     }
@@ -149,11 +177,13 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
           clearTimeout(exitTimerRef.current)
           exitTimerRef.current = null
         }
+        const stillReduced = prefersReducedMotionRef.current
         setContent(text)
+        setLoadedFileId(fileId)
         hasContentRef.current = true
         setLoading(false)
-        setContentPhase(prefersReducedMotion ? 'idle' : 'entering')
-        if (!prefersReducedMotion) {
+        setContentPhase(stillReduced ? 'idle' : 'entering')
+        if (!stillReduced) {
           enterResetTimerRef.current = setTimeout(() => {
             setContentPhase('idle')
             enterResetTimerRef.current = null
@@ -162,7 +192,7 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
         const title = currentSubSection?.title ?? currentSection?.title ?? currentChapter?.title ?? fileId
         const path = [currentChapter?.title, currentSection?.title, currentSubSection?.title].filter(Boolean).join(' / ')
         addRecentItem({ chapterId: chapterId!, sectionId, subSectionId, title, path })
-        contentRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+        scrollToPositionRef.current(contentRef.current, { top: 0, behavior: 'auto' })
       })
       .catch((err) => {
         if (err.name === 'AbortError') return
@@ -170,6 +200,9 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
           clearTimeout(exitTimerRef.current)
           exitTimerRef.current = null
         }
+        setContent(null)
+        setLoadedFileId(null)
+        hasContentRef.current = false
         setError(err instanceof Error ? err.message : '加载失败')
         setLoading(false)
         setContentPhase('idle')
@@ -177,21 +210,22 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
 
     return () => {
       controller.abort()
-      retryControllerRef.current?.abort()
       if (exitTimerRef.current) {
         clearTimeout(exitTimerRef.current)
         exitTimerRef.current = null
       }
+      if (enterResetTimerRef.current) {
+        clearTimeout(enterResetTimerRef.current)
+        enterResetTimerRef.current = null
+      }
     }
-  }, [addRecentItem, chapterId, currentChapter?.title, currentSection?.title, currentSubSection?.title, sectionId, subSectionId, prefersReducedMotion])
+  }, [addRecentItem, chapterId, currentChapter?.title, currentSection?.title, currentSubSection?.title, sectionId, subSectionId, retryToken])
 
   if (!chapterId) {
     return (
       <div className="flex flex-1 flex-col min-w-0">
-        <div className="px-4 pt-4 sm:px-6 md:px-8 md:pt-6">
-          <CatalogButton onOpenNav={onOpenNav} />
-        </div>
-        <div className="flex flex-1 items-center justify-center px-4 pb-8 text-[var(--text-muted)] sm:px-6 md:px-8">
+        <CatalogBar onOpenNav={onOpenNav} title="魔导书导读" />
+        <div className="flex flex-1 items-center justify-center px-4 py-8 text-[var(--text-muted)] sm:px-6 md:px-8">
         <div className="w-full max-w-lg text-center">
           <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-[var(--accent-light)] mx-auto mb-3">
             <BookOpen className="h-5 w-5 text-[var(--accent-primary)]" />
@@ -237,13 +271,14 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
     )
   }
 
-  const fileId = subSectionId ?? sectionId ?? chapterId
+  const activePageTitle = currentSubSection?.title ?? currentSection?.title ?? currentChapter?.title ?? ''
 
   return (
-    <div className="flex-1 flex overflow-hidden min-w-0">
-      <div ref={contentRef as React.RefObject<HTMLDivElement>} className="flex-1 overflow-y-auto scrollbar-gutter-stable px-4 py-8 sm:px-6 sm:py-10 md:px-8 md:py-12">
+    <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+      <CatalogBar onOpenNav={onOpenNav} title={activePageTitle} />
+      <div className="flex-1 flex overflow-hidden min-w-0">
+      <div ref={contentRef as React.RefObject<HTMLDivElement>} className="flex-1 overflow-y-auto scrollbar-gutter-stable px-4 py-6 sm:px-6 sm:py-10 md:px-8 md:py-12 lg:pr-14 xl:pr-8">
         <div className="max-w-3xl mx-auto min-w-0">
-          <CatalogButton onOpenNav={onOpenNav} />
           {/* Breadcrumb */}
           <nav className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-[var(--text-muted)] mb-6">
             {currentChapter && (
@@ -291,24 +326,7 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  retryControllerRef.current?.abort()
-                  const controller = new AbortController()
-                  retryControllerRef.current = controller
-                  setError(null)
-                  setLoading(true)
-                  fetch(`/data/grimoire/chapters/${fileId}.md`, { signal: controller.signal })
-                    .then((res) => {
-                      if (!res.ok) throw new Error(`加载失败 (${res.status})`)
-                      return res.text()
-                    })
-                    .then((text) => { setContent(text); setLoading(false) })
-                    .catch((err) => {
-                      if (err.name === 'AbortError') return
-                      setError('重试失败')
-                      setLoading(false)
-                    })
-                }}
+                onClick={() => setRetryToken((token) => token + 1)}
               >
                 <RotateCcw className="h-3.5 w-3.5 mr-1" />
                 重试
@@ -318,7 +336,7 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
 
           {content && (
             <div
-              key={fileId}
+              key={loadedFileId ?? 'empty'}
               className={contentPhase === 'exiting' ? 'grimoire-content-exit' : contentPhase === 'entering' ? 'grimoire-content-enter' : ''}
             >
               <MarkdownRenderer content={content} onNavigate={handleInternalLink} />
@@ -327,23 +345,25 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
 
           {/* Previous / Next navigation */}
           {content && (prevItem || nextItem) && (
-            <div className="flex items-center justify-between mt-12 pt-6 border-t border-[var(--border-color)]">
+            <div className="mt-12 flex items-center justify-between gap-4 border-t border-[var(--border-color)] pt-6">
               {prevItem ? (
                 <button
+                  type="button"
                   onClick={() => onNavigate(prevItem.chapterId, prevItem.sectionId, prevItem.subSectionId)}
-                  className="flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors group cursor-pointer"
+                  className="group flex min-w-0 max-w-[46%] cursor-pointer items-center gap-2 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--accent-primary)]"
                 >
-                  <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-                  <span className="max-w-[200px] truncate">{prevItem.title}</span>
+                  <ChevronLeft className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-x-0.5" />
+                  <span className="truncate">{prevItem.title}</span>
                 </button>
               ) : <div />}
               {nextItem ? (
                 <button
+                  type="button"
                   onClick={() => onNavigate(nextItem.chapterId, nextItem.sectionId, nextItem.subSectionId)}
-                  className="flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors group cursor-pointer"
+                  className="group flex min-w-0 max-w-[46%] cursor-pointer items-center gap-2 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--accent-primary)]"
                 >
-                  <span className="max-w-[200px] truncate">{nextItem.title}</span>
-                  <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                  <span className="truncate">{nextItem.title}</span>
+                  <ChevronRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
                 </button>
               ) : <div />}
             </div>
@@ -351,7 +371,8 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
         </div>
       </div>
 
-      {content && <TableOfContents key={fileId} contentRef={contentRef} content={content} />}
+      {content && <TableOfContents key={loadedFileId ?? 'empty'} contentRef={contentRef} content={content} />}
+      </div>
     </div>
   )
 }

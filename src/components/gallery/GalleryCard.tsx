@@ -1,4 +1,5 @@
 import { forwardRef, useState, useCallback } from 'react'
+import { ImageOff } from 'lucide-react'
 import type { PromptItem } from '@/types'
 
 interface GalleryCardProps {
@@ -33,13 +34,21 @@ export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
         onClick={handleClick}
         onKeyDown={handleKeyDown}
       >
-        <img
-          src={imgError ? '/favicon.svg' : item.imageUrl}
-          alt={`${item.title}，模型 ${item.model}`}
-          loading="lazy"
-          className="w-full h-auto block"
-          onError={() => setImgError(true)}
-        />
+        {imgError ? (
+          <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 border border-[var(--border-color)] bg-[var(--bg-input)] px-4 py-8 text-center">
+            <ImageOff className="h-6 w-6 text-[var(--text-muted)]" />
+            <span className="line-clamp-2 text-xs font-medium text-[var(--text-primary)]">{item.title}</span>
+            <span className="text-[11px] text-[var(--text-muted)]">图片加载失败 · 点击仍可查看提示词</span>
+          </div>
+        ) : (
+          <img
+            src={item.imageUrl}
+            alt={`${item.title}，模型 ${item.model}`}
+            loading="lazy"
+            className="w-full h-auto block"
+            onError={() => setImgError(true)}
+          />
+        )}
       </div>
     )
   }

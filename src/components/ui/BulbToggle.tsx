@@ -20,17 +20,17 @@ export function BulbToggle() {
   const isOn = !darkMode
 
   return (
-    <div className="absolute top-[10px] right-[10px] z-50">
+    <div className="absolute top-[10px] right-[10px] z-40">
       <button
         onClick={handleToggle}
         role="switch"
         aria-checked={isOn}
         aria-label={isOn ? '切换到深色模式' : '切换到浅色模式'}
         className={`
-          relative w-9 h-9 rounded-lg border cursor-pointer
+          relative w-9 h-9 rounded-xl border cursor-pointer
           flex items-center justify-center
           transition-all duration-300 ease-out
-          outline-none
+          outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]
           ${flashing ? 'bulb-flash' : ''}
           ${isOn
             ? 'bg-[rgba(251,191,36,0.1)] border-[rgba(251,191,36,0.22)] bulb-glow-on'

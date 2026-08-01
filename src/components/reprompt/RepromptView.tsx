@@ -10,7 +10,7 @@ import {
   runPipelineStream,
   runQuickConversationStream,
 } from '@/lib/reprompt'
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import { useSmoothScroll } from '@/hooks/useSmoothScroll'
 import { OutputSection } from './OutputSection'
 import { PipelineOutputSection } from './PipelineOutputSection'
 import { RepromptHero } from './RepromptHero'
@@ -169,6 +169,7 @@ export function RepromptView() {
   const [singleAgentReasoning, setSingleAgentReasoning] = useState('')
   const [singleAgentContentStarted, setSingleAgentContentStarted] = useState(false)
   const [showScrollToBottom, setShowScrollToBottom] = useState(false)
+  const [composerHeight, setComposerHeight] = useState(208)
   const [displayMode, setDisplayMode] = useState<WorkspaceMode | null>(activeWorkspaceMode)
   const [workspaceTransition, setWorkspaceTransition] = useState<RepromptTransition>('idle')
 
@@ -193,6 +194,7 @@ export function RepromptView() {
     userMessageId: string
   } | null>(null)
   const contentScrollRef = useRef<HTMLDivElement | null>(null)
+  const composerDockRef = useRef<HTMLDivElement | null>(null)
   const navigationStateRef = useRef<{ mode: WorkspaceMode | null; sessionId: string | null }>({ mode: null, sessionId: null })
   const contentRafIdRef = useRef<number>(0)
   const reasoningRafIdRef = useRef<number>(0)
@@ -202,7 +204,9 @@ export function RepromptView() {
   const stepContentRefs = useRef<Record<PipelineStep, string>>({ analyzer: '', planner: '', synthesizer: '' })
   const stepReasoningRefs = useRef<Record<PipelineStep, string>>({ analyzer: '', planner: '', synthesizer: '' })
   const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const prefersReducedMotion = usePrefersReducedMotion()
+  const isStickyBottomRef = useRef(true)
+  const scrollToBottomRef = useRef<(behavior?: ScrollBehavior) => void>(() => {})
+  const { prefersReducedMotion, scrollToPosition } = useSmoothScroll()
 
   const currentSession = useMemo(
     () => sessions.find((session) => session.id === currentSessionId),
@@ -257,20 +261,40 @@ export function RepromptView() {
     const container = contentScrollRef.current
     if (!container) return
     const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight
+    isStickyBottomRef.current = distanceFromBottom <= 64
     setShowScrollToBottom(distanceFromBottom > 180)
   }, [])
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
     const container = contentScrollRef.current
     if (!container) return
+    isStickyBottomRef.current = true
     const targetTop = container.scrollHeight - container.clientHeight
-    if (behavior === 'auto') {
+    if (behavior === 'auto' || prefersReducedMotion) {
       container.scrollTop = targetTop
       setShowScrollToBottom(false)
       return
     }
-    container.scrollTo({ top: targetTop, behavior })
-  }, [])
+    scrollToPosition(container, { top: targetTop, behavior })
+  }, [prefersReducedMotion, scrollToPosition])
+
+  useEffect(() => {
+    scrollToBottomRef.current = scrollToBottom
+  }, [scrollToBottom])
+
+  useEffect(() => {
+    const el = composerDockRef.current
+    if (!el || !displayMode) return
+    const syncHeight = () => {
+      const nextHeight = Math.ceil(el.getBoundingClientRect().height)
+      if (nextHeight > 0) setComposerHeight(nextHeight)
+    }
+    syncHeight()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(syncHeight)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [displayMode])
 
   useEffect(() => {
     return () => {
@@ -282,8 +306,20 @@ export function RepromptView() {
   }, [])
 
   useEffect(() => {
+    const isActiveSessionRun =
+      activeRunRef.current?.mode === activeWorkspaceMode &&
+      activeRunRef.current?.sessionId === currentSessionId
+    if (isActiveSessionRun) return
+
     const resetTimer = setTimeout(() => {
-      scrollToBottom('auto')
+      if (
+        activeRunRef.current?.mode === activeWorkspaceMode &&
+        activeRunRef.current?.sessionId === currentSessionId
+      ) {
+        return
+      }
+      isStickyBottomRef.current = true
+      scrollToBottomRef.current('auto')
       setInput('')
       setImages([])
       setTextAttachments([])
@@ -305,15 +341,35 @@ export function RepromptView() {
     }, 0)
 
     return () => clearTimeout(resetTimer)
-  }, [activeWorkspaceMode, currentSessionId, scrollToBottom])
+  }, [activeWorkspaceMode, currentSessionId])
 
 
   useEffect(() => {
     if (visibleMessages.length === 0) return
     const container = contentScrollRef.current
     if (!container) return
-    container.scrollTo({ top: container.scrollHeight - container.clientHeight, behavior: 'smooth' })
-  }, [visibleMessages.length])
+    isStickyBottomRef.current = true
+    scrollToPosition(container, { top: container.scrollHeight - container.clientHeight, behavior: 'smooth' })
+  }, [scrollToPosition, visibleMessages.length])
+
+  useEffect(() => {
+    if (!isStreaming || !isStickyBottomRef.current) return
+    scrollToBottom('auto')
+  }, [
+    isStreaming,
+    streamingContent,
+    singleAgentReasoning,
+    draftPrompt,
+    critiqueReport,
+    finalPrompt,
+    draftReasoning,
+    critiqueReasoning,
+    synthesizerReasoning,
+    currentStep,
+    error,
+    isStopped,
+    scrollToBottom,
+  ])
 
   const clearStoppedState = useCallback(() => {
     if (stopTimerRef.current) clearTimeout(stopTimerRef.current)
@@ -550,7 +606,6 @@ export function RepromptView() {
           if (!contentRafIdRef.current) {
             contentRafIdRef.current = requestAnimationFrame(() => {
               setStreamingContent(singleAgentContentRef.current)
-              scrollToBottom('smooth')
               contentRafIdRef.current = 0
             })
           }
@@ -562,7 +617,6 @@ export function RepromptView() {
             if (!reasoningRafIdRef.current) {
               reasoningRafIdRef.current = requestAnimationFrame(() => {
                 setSingleAgentReasoning(singleAgentReasoningRef.current)
-                scrollToBottom('smooth')
                 reasoningRafIdRef.current = 0
               })
             }
@@ -582,7 +636,7 @@ export function RepromptView() {
       controller.signal,
       settings.quickOptimizePrompt
     )
-  }, [appendMessage, failRun, finishRun, isRunActive, scrollToBottom, settings])
+  }, [appendMessage, failRun, finishRun, isRunActive, settings])
 
   const runDeep = useCallback(async (session: WorkspaceSession, userMessage: WorkspaceMessage, history: WorkspaceMessage[], controller: AbortController, runTextAttachments: WorkspaceTextAttachmentPayload[] = []) => {
     const promptWithAttachments = buildPromptWithTextAttachments(userMessage.content, runTextAttachments)
@@ -608,7 +662,6 @@ export function RepromptView() {
               setDraftPrompt(stepContentRefs.current.analyzer)
               setCritiqueReport(stepContentRefs.current.planner)
               setFinalPrompt(stepContentRefs.current.synthesizer)
-              scrollToBottom('smooth')
               contentRafIdRef.current = 0
             })
           }
@@ -621,7 +674,6 @@ export function RepromptView() {
               setDraftReasoning(stepReasoningRefs.current.analyzer)
               setCritiqueReasoning(stepReasoningRefs.current.planner)
               setSynthesizerReasoning(stepReasoningRefs.current.synthesizer)
-              scrollToBottom('smooth')
               reasoningRafIdRef.current = 0
             })
           }
@@ -664,7 +716,7 @@ export function RepromptView() {
       },
       { analyzer: settings.analyzerModel, planner: settings.plannerModel, synthesizer: settings.synthesizerModel, showReasoning: settings.showReasoning }
     )
-  }, [appendMessage, failRun, finishRun, isRunActive, scrollToBottom, settings])
+  }, [appendMessage, failRun, finishRun, isRunActive, settings])
 
   const runImage2Prompt = useCallback(async (session: WorkspaceSession, userMessage: WorkspaceMessage, history: WorkspaceMessage[], controller: AbortController, runImages: WorkspaceImage[]) => {
     const config = getModelConfig(settings, 'image2prompt')
@@ -675,7 +727,6 @@ export function RepromptView() {
       if (!contentRafIdRef.current) {
         contentRafIdRef.current = requestAnimationFrame(() => {
           setStreamingContent(singleAgentContentRef.current)
-          scrollToBottom('smooth')
           contentRafIdRef.current = 0
         })
       }
@@ -692,7 +743,6 @@ export function RepromptView() {
       if (!reasoningRafIdRef.current) {
         reasoningRafIdRef.current = requestAnimationFrame(() => {
           setSingleAgentReasoning(singleAgentReasoningRef.current)
-          scrollToBottom('smooth')
           reasoningRafIdRef.current = 0
         })
       }
@@ -715,7 +765,7 @@ export function RepromptView() {
       controller.signal,
       settings.image2PromptPrompt
     )
-  }, [appendMessage, failRun, finishRun, isRunActive, scrollToBottom, settings])
+  }, [appendMessage, failRun, finishRun, isRunActive, settings])
 
   const runMode = useCallback(async (session: WorkspaceSession, userMessage: WorkspaceMessage, history: WorkspaceMessage[], controller: AbortController, runImages: WorkspaceImage[] = [], runTextAttachments: WorkspaceTextAttachmentPayload[] = []) => {
     if (session.mode === 'quick') await runQuick(session, userMessage, history, controller, runTextAttachments)
@@ -801,126 +851,132 @@ export function RepromptView() {
         </div>
       )}
 
-      <div className={`border-b border-[var(--border-color)] bg-[var(--bg-main)]/95 p-2 backdrop-blur supports-[backdrop-filter]:bg-[var(--bg-main)]/85 ${workspaceTransition === 'entering' ? 'reprompt-workspace-header-enter' : ''} ${workspaceTransition === 'leaving' ? 'reprompt-workspace-header-exit pointer-events-none' : ''}`}>
-        <div className="mx-auto flex h-10 w-full max-w-3xl items-center gap-3 px-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-light)]">
-            <Icon className="h-5 w-5 text-[var(--accent-primary)]" />
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold text-[var(--text-primary)]">{MODE_META[mode].title}</h2>
-            <p className="text-sm text-[var(--text-muted)]">{MODE_META[mode].description}</p>
-          </div>
-        </div>
-      </div>
-
-      <div ref={contentScrollRef} onScroll={updateScrollToBottomVisibility} className={`h-[calc(100%-57px)] overflow-y-auto overflow-x-hidden scrollbar-gutter-stable ${workspaceTransition === 'entering' ? 'reprompt-workspace-enter' : ''} ${workspaceTransition === 'leaving' ? 'reprompt-workspace-exit pointer-events-none' : ''}`}>
-        <div className={`mx-auto w-full max-w-3xl px-6 pb-64 pt-6 ${workspaceTransition === 'entering' ? 'reprompt-workspace-content-enter' : ''}`}>
-          {error && (
-            <div className="mb-6 rounded-lg border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-500">
-              <div className="flex items-center justify-between gap-3">
-                <span>{error}</span>
-                {failedRetryState.canRetry && !isStreaming && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleRetryFailedRun}
-                    className="shrink-0 text-red-500 hover:bg-red-500/10 hover:text-red-600"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5 mr-1" />
-                    重试
-                  </Button>
-                )}
-              </div>
-              {failedRetryState.hint && <p className="mt-2 text-xs text-red-500/80">{failedRetryState.hint}</p>}
+      <div className={`relative flex h-full flex-col overflow-hidden ${workspaceTransition === 'entering' ? 'reprompt-workspace-enter' : ''} ${workspaceTransition === 'leaving' ? 'reprompt-workspace-exit pointer-events-none' : ''}`}>
+        <div className={`shrink-0 border-b border-[var(--border-color)] bg-[var(--bg-main)] p-2 ${workspaceTransition === 'entering' ? 'reprompt-workspace-header-enter' : ''} ${workspaceTransition === 'leaving' ? 'reprompt-workspace-header-exit pointer-events-none' : ''}`}>
+          <div className="mx-auto flex h-10 w-full max-w-3xl items-center gap-3 pl-12 pr-12 md:pl-4 md:pr-14 xl:px-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-light)]">
+              <Icon className="h-5 w-5 text-[var(--accent-primary)]" />
             </div>
-          )}
-
-          <div className="space-y-6">
-            <WorkspaceMessages
-              messages={visibleMessages}
-              latestAssistantId={latestAssistant?.id}
-              onRetryLatest={canRetryLatest ? handleRetryLatest : undefined}
-              retrying={isStreaming}
-            />
-
-            {shouldShowSingleAgentOutput && (
-              <OutputSection
-                analysis={singleAgentReasoning}
-                optimizedPrompt={streamingContent}
-                isStreaming={isStreaming}
-                isStopped={isStopped}
-                isThinkingModel={mode === 'quick' ? settings.showReasoning : image2PromptReasoningEnabled}
-                isPromptStreaming={isSingleAgentPromptStreaming}
-                onRetry={undefined}
-              />
-            )}
-
-            {shouldShowDeepOutput && (
-              <PipelineOutputSection
-                draftPrompt={draftPrompt}
-                critiqueReport={critiqueReport}
-                finalPrompt={finalPrompt}
-                draftReasoning={draftReasoning}
-                critiqueReasoning={critiqueReasoning}
-                synthesizerReasoning={synthesizerReasoning}
-                currentStep={currentStep}
-                stepStatuses={isStreaming || error ? stepStatuses : EMPTY_STEP_STATUS}
-                stepContentStarted={isStreaming ? stepContentStarted : EMPTY_STEP_STARTED}
-                analyzerThinking={analyzerThinking}
-                plannerThinking={plannerThinking}
-                synthesizerThinking={synthesizerThinking}
-                isStreaming={isStreaming}
-              />
-            )}
-
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-base font-semibold text-[var(--text-primary)] sm:text-lg">{MODE_META[mode].title}</h2>
+              <p className="hidden truncate text-xs text-[var(--text-muted)] sm:block sm:text-sm">{MODE_META[mode].description}</p>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className={`absolute bottom-0 left-0 right-0 z-10 border-t border-[var(--border-color)] bg-[var(--bg-main)]/95 backdrop-blur supports-[backdrop-filter]:bg-[var(--bg-main)]/85 ${workspaceTransition === 'entering' ? 'reprompt-composer-enter' : ''} ${workspaceTransition === 'leaving' ? 'reprompt-composer-exit pointer-events-none' : ''}`}>
-        {showScrollToBottom && (
-          <button
-            type="button"
-            onClick={() => scrollToBottom('smooth')}
-            className="absolute left-1/2 top-0 z-20 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-secondary)] shadow-lg shadow-black/10 transition-colors transition-transform duration-150 hover:-translate-y-[55%] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] active:-translate-y-[45%] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
-            aria-label="滚动到底部"
-            title="滚动到底部"
+        <div ref={contentScrollRef} onScroll={updateScrollToBottomVisibility} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-gutter-stable">
+          <div
+            className={`mx-auto w-full max-w-3xl px-4 pt-6 sm:px-6 ${workspaceTransition === 'entering' ? 'reprompt-workspace-content-enter' : ''}`}
+            style={{ paddingBottom: composerHeight + 24 }}
           >
-            <ArrowDown className="h-4 w-4" />
-          </button>
-        )}
-        <div className="pointer-events-none absolute left-0 right-0 -top-10 h-10 bg-gradient-to-t from-[var(--bg-main)]/95 to-transparent" />
-        <div className="mx-auto w-full max-w-3xl px-6 py-4">
-          <WorkspaceComposer
-            value={input}
-            placeholder={MODE_META[mode].placeholder}
-            disabled={!settingsReady}
-            loading={loading}
-            stopped={isStopped}
-            allowImages={mode === 'image2prompt'}
-            allowTextAttachments={mode !== 'image2prompt'}
-            images={images}
-            textAttachments={textAttachments}
-            helperText={settingsHelperText}
-            onChange={setInput}
-            onSubmit={handleSubmit}
-            onStop={handleStopStreaming}
-            onImagesChange={setImages}
-            onTextAttachmentsChange={setTextAttachments}
-          />
-          {!settingsReady && (
-            <p
-              className="mt-2 cursor-pointer text-xs text-[var(--accent-primary)] underline underline-offset-2 transition-colors hover:text-[var(--accent-hover)]"
-              onClick={() => {
-                const { activeTab, settingsLeaveGuard, setSettingsMode, setActiveTab } = useUIStore.getState()
-                if (activeTab === 'settings' && settingsLeaveGuard && !settingsLeaveGuard()) return
-                if (mode) setSettingsMode(mode)
-                setActiveTab('settings')
-              }}
+            {error && (
+              <div className="mb-6 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-500">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 break-words">{error}</span>
+                  {failedRetryState.canRetry && !isStreaming && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleRetryFailedRun}
+                      className="shrink-0 text-red-500 hover:bg-red-500/10 hover:text-red-600"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                      重试
+                    </Button>
+                  )}
+                </div>
+                {failedRetryState.hint && <p className="mt-2 text-xs text-red-500/80">{failedRetryState.hint}</p>}
+              </div>
+            )}
+
+            <div className="space-y-6">
+              <WorkspaceMessages
+                messages={visibleMessages}
+                latestAssistantId={latestAssistant?.id}
+                onRetryLatest={canRetryLatest ? handleRetryLatest : undefined}
+                retrying={isStreaming}
+              />
+
+              {shouldShowSingleAgentOutput && (
+                <OutputSection
+                  analysis={singleAgentReasoning}
+                  optimizedPrompt={streamingContent}
+                  isStreaming={isStreaming}
+                  isStopped={isStopped}
+                  isThinkingModel={mode === 'quick' ? settings.showReasoning : image2PromptReasoningEnabled}
+                  isPromptStreaming={isSingleAgentPromptStreaming}
+                  onRetry={undefined}
+                />
+              )}
+
+              {shouldShowDeepOutput && (
+                <PipelineOutputSection
+                  draftPrompt={draftPrompt}
+                  critiqueReport={critiqueReport}
+                  finalPrompt={finalPrompt}
+                  draftReasoning={draftReasoning}
+                  critiqueReasoning={critiqueReasoning}
+                  synthesizerReasoning={synthesizerReasoning}
+                  currentStep={currentStep}
+                  stepStatuses={isStreaming || error ? stepStatuses : EMPTY_STEP_STATUS}
+                  stepContentStarted={isStreaming ? stepContentStarted : EMPTY_STEP_STARTED}
+                  analyzerThinking={analyzerThinking}
+                  plannerThinking={plannerThinking}
+                  synthesizerThinking={synthesizerThinking}
+                  isStreaming={isStreaming}
+                />
+              )}
+
+            </div>
+          </div>
+        </div>
+
+        <div ref={composerDockRef} className={`absolute bottom-0 left-0 right-0 z-10 border-t border-[var(--border-color)] bg-[var(--bg-main)]/95 backdrop-blur supports-[backdrop-filter]:bg-[var(--bg-main)]/85 ${workspaceTransition === 'entering' ? 'reprompt-composer-enter' : ''} ${workspaceTransition === 'leaving' ? 'reprompt-composer-exit pointer-events-none' : ''}`}>
+          {showScrollToBottom && (
+            <button
+              type="button"
+              onClick={() => scrollToBottom('smooth')}
+              className="absolute left-1/2 top-0 z-20 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-secondary)] shadow-lg shadow-black/10 transition-colors transition-transform duration-150 hover:-translate-y-[55%] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] active:-translate-y-[45%] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
+              aria-label="滚动到底部"
+              title="滚动到底部"
             >
-              建议配置您自己的 API Key
-            </p>
+              <ArrowDown className="h-4 w-4" />
+            </button>
           )}
+          <div className="pointer-events-none absolute left-0 right-0 -top-10 h-10 bg-gradient-to-t from-[var(--bg-main)]/95 to-transparent" />
+          <div className="mx-auto w-full max-w-3xl px-4 py-3 sm:px-6 sm:py-4">
+            <WorkspaceComposer
+              value={input}
+              placeholder={MODE_META[mode].placeholder}
+              disabled={!settingsReady}
+              loading={loading}
+              stopped={isStopped}
+              allowImages={mode === 'image2prompt'}
+              allowTextAttachments={mode !== 'image2prompt'}
+              images={images}
+              textAttachments={textAttachments}
+              helperText={settingsHelperText}
+              onChange={setInput}
+              onSubmit={handleSubmit}
+              onStop={handleStopStreaming}
+              onImagesChange={setImages}
+              onTextAttachmentsChange={setTextAttachments}
+            />
+            {!settingsReady && (
+              <button
+                type="button"
+                className="mt-2 cursor-pointer rounded text-left text-xs text-[var(--accent-primary)] underline underline-offset-2 transition-colors hover:text-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
+                onClick={() => {
+                  const { activeTab, settingsLeaveGuard, setSettingsMode, setActiveTab } = useUIStore.getState()
+                  if (activeTab === 'settings' && settingsLeaveGuard && !settingsLeaveGuard()) return
+                  if (mode) setSettingsMode(mode)
+                  setActiveTab('settings')
+                }}
+              >
+                建议配置您自己的 API Key
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

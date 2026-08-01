@@ -221,7 +221,9 @@ export function WorkspaceComposer({
   }
 
   const handleTextareaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return
     if (event.key !== 'Enter') return
+    if (event.shiftKey && !event.ctrlKey && !event.metaKey) return
 
     if (event.ctrlKey || event.metaKey) {
       event.preventDefault()
@@ -250,7 +252,7 @@ export function WorkspaceComposer({
               <button
                 type="button"
                 onClick={() => removeImage(image.id)}
-                className="absolute right-1 top-1 rounded-full bg-black/55 p-0.5 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                className="absolute right-1 top-1 cursor-pointer rounded-full bg-black/55 p-0.5 text-white opacity-90 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
                 aria-label="移除图片"
               >
                 <X className="h-3 w-3" />

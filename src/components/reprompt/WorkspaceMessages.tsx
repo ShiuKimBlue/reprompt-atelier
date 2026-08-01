@@ -93,7 +93,7 @@ function MessageCard({
         {message.artifact?.pipeline && (
           <PipelineArtifactBlock pipeline={message.artifact.pipeline} />
         )}
-        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] px-4 py-3 leading-relaxed">
+        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] px-4 py-3 leading-relaxed break-words">
           <MessageImages message={message} />
           <MessageTextAttachments message={message} />
           <div className="text-sm leading-relaxed text-[var(--text-primary)] [&_*:first-child]:mt-0 [&_*:last-child]:mb-0 [&_p]:my-0">
@@ -110,7 +110,7 @@ function MessageCard({
   return (
     <div className="flex gap-3 justify-end">
       <div className="max-w-[86%] min-w-0">
-        <div className="rounded-2xl border border-[var(--accent-primary)]/15 bg-[var(--accent-light)] px-4 py-3 leading-relaxed">
+        <div className="rounded-2xl border border-[var(--accent-primary)]/15 bg-[var(--accent-light)] px-4 py-3 leading-relaxed break-words">
           <MessageImages message={message} />
           <MessageTextAttachments message={message} />
           <div className="text-sm leading-relaxed text-[var(--text-primary)] [&_*:first-child]:mt-0 [&_*:last-child]:mb-0 [&_p]:my-0">

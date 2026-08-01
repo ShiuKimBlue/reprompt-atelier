@@ -1,8 +1,10 @@
-import React, { useState, useCallback } from 'react'
+import React from 'react'
 import ReactMarkdown from 'react-markdown'
 import type { Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Copy, Check, X } from 'lucide-react'
+import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
+import { useSmoothScroll } from '@/hooks/useSmoothScroll'
 
 interface MarkdownRendererProps {
   content: string
@@ -10,29 +12,20 @@ interface MarkdownRendererProps {
 }
 
 function CopyButton({ text }: { text: string }) {
-  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
-  const handleCopy = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setStatus('copied')
-      setTimeout(() => setStatus('idle'), 2000)
-    } catch {
-      setStatus('failed')
-      setTimeout(() => setStatus('idle'), 2000)
-    }
-  }, [text])
+  const { status, copy } = useCopyToClipboard()
 
   const Icon = status === 'copied' ? Check : status === 'failed' ? X : Copy
 
   return (
     <button
-      onClick={handleCopy}
-      className={`absolute top-2 right-2 z-10 p-1.5 rounded-lg bg-[var(--bg-hover)] transition-all opacity-0 group-hover/code:opacity-100 ${
+      type="button"
+      onClick={() => { void copy(text) }}
+      className={`absolute top-2 right-2 z-10 cursor-pointer rounded-lg bg-[var(--bg-hover)] p-1.5 transition-all outline-none focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/50 ${
         status === 'copied'
-          ? 'text-green-500'
+          ? 'opacity-100 text-emerald-600 dark:text-emerald-400'
           : status === 'failed'
-            ? 'text-red-500'
-            : 'text-[var(--text-muted)] hover:bg-[var(--accent-light)] hover:text-[var(--accent-primary)]'
+            ? 'opacity-100 text-red-500'
+            : 'opacity-85 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/code:opacity-100 text-[var(--text-muted)] hover:bg-[var(--accent-light)] hover:text-[var(--accent-primary)]'
       }`}
       aria-label={status === 'copied' ? '已复制代码' : status === 'failed' ? '复制代码失败' : '复制代码'}
       title={status === 'copied' ? '已复制' : status === 'failed' ? '复制失败' : '复制'}
@@ -82,7 +75,10 @@ function normalizeGrimoireFileId(href: string): string {
     .replace(/\/+$/, '')
 }
 
-function createComponents(onNavigate: ((fileId: string) => boolean) | undefined): Components {
+function createComponents(
+  onNavigate: ((fileId: string) => boolean) | undefined,
+  scrollElementIntoView: (el: HTMLElement | null | undefined, options?: ScrollIntoViewOptions) => void
+): Components {
   let counter = 0
   const seenIds = new Set<string>()
 
@@ -164,7 +160,7 @@ function createComponents(onNavigate: ((fileId: string) => boolean) | undefined)
               const target = document.getElementById(href.slice(1))
               if (!target) return
               event.preventDefault()
-              target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              scrollElementIntoView(target, { behavior: 'smooth', block: 'start' })
             }}
           >
             {children}
@@ -197,7 +193,9 @@ function createComponents(onNavigate: ((fileId: string) => boolean) | undefined)
       )
     },
     table: ({ children }) => (
-      <table className="w-full border-collapse mb-4 text-sm">{children}</table>
+      <div className="mb-4 w-full overflow-x-auto">
+        <table className="w-full border-collapse text-sm">{children}</table>
+      </div>
     ),
     th: ({ children }) => (
       <th className="bg-[var(--bg-input)] p-3 text-left font-semibold text-[var(--text-primary)] border border-[var(--border-color)]">
@@ -217,8 +215,8 @@ function createComponents(onNavigate: ((fileId: string) => boolean) | undefined)
         const isInfo = className?.includes('info')
         return (
           <div className={`border-l-4 rounded-r-lg p-4 my-4 text-sm ${
-            isWarning ? 'border-yellow-500 bg-yellow-500/10 text-yellow-700' :
-            isInfo ? 'border-blue-500 bg-blue-500/10 text-blue-700' :
+            isWarning ? 'border-yellow-500 bg-yellow-500/10 text-yellow-700 dark:text-yellow-300' :
+            isInfo ? 'border-blue-500 bg-blue-500/10 text-blue-700 dark:text-blue-300' :
             'border-[var(--accent-primary)] bg-[var(--accent-light)] text-[var(--text-secondary)]'
           }`} {...props}>
             {children}
@@ -230,12 +228,13 @@ function createComponents(onNavigate: ((fileId: string) => boolean) | undefined)
   }
 }
 
-export function MarkdownRenderer({ content, onNavigate }: MarkdownRendererProps) {
-  const components = createComponents(onNavigate)
+export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, onNavigate }: MarkdownRendererProps) {
+  const { scrollElementIntoView } = useSmoothScroll()
+  const components = createComponents(onNavigate, scrollElementIntoView)
 
   return (
     <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
       {content}
     </ReactMarkdown>
   )
-}
+})
