@@ -30,6 +30,8 @@ export function fingerprintModelConfig(config: ModelConfig): string {
     baseUrl: config.baseUrl.trim(),
     apiKey: config.apiKey.trim(),
     model: config.model.trim(),
+    temperature: config.temperature,
+    showReasoning: config.showReasoning,
   })
 }
 
@@ -50,17 +52,29 @@ export function buildConnectionTestMessage(mode: ConnectionTestMode): Connection
   return 'Reply with only: ok'
 }
 
-function extractResponseText(content: unknown): string {
-  if (typeof content === 'string') return content.trim()
-  if (!Array.isArray(content)) return ''
-  return content
-    .map((block) => {
-      if (typeof block === 'string') return block
-      if (block && typeof block === 'object' && 'text' in block && typeof block.text === 'string') return block.text
-      return ''
-    })
-    .join('')
-    .trim()
+/**
+ * 判断模型是否返回了可消费的响应 body。
+ *
+ * 这里只关心 content 里是否存在任何已知类型的 block，不要求 block 的文本非空。
+ * 用于连通测试的空响应判定，避免 reasoning-only 响应被误判为"模型不存在"。
+ */
+function hasResponseBody(content: unknown): boolean {
+  if (typeof content === 'string') return content.trim().length > 0
+  if (!Array.isArray(content)) return false
+  if (content.length === 0) return false
+  const knownBlockTypes = new Set([
+    'text', 'reasoning', 'thinking', 'summary', 'redacted_reasoning',
+    'image_url', 'tool_use', 'input_json', 'output_text',
+  ])
+  return content.some((block) => {
+    if (typeof block === 'string') return block.trim().length > 0
+    if (!block || typeof block !== 'object') return false
+    const type = (block as { type?: unknown }).type
+    if (typeof type === 'string' && knownBlockTypes.has(type)) return true
+    // LangChain AIMessage content shape: { type: 'text', text } 等
+    // 兜底：只要 block 是非空对象就算有响应
+    return Object.keys(block as object).length > 0
+  })
 }
 
 function isAbortError(error: unknown): boolean {
@@ -131,12 +145,14 @@ export async function testApiConnection(config: ModelConfig, { mode = 'text', si
       return { status: 'failed', latencyMs: elapsedMs, errorMessage: '请求超时，请检查 Base URL、网络或服务响应', errorKind: 'timeout' }
     }
     if (parentSignal?.aborted || timeout.signal.aborted) return { status: 'cancelled' }
-    if (!extractResponseText(result?.content)) {
+    if (!hasResponseBody(result?.content)) {
       return {
         status: 'failed',
         latencyMs: elapsedMs,
-        errorMessage: mode === 'vision' ? '模型未返回图片分析结果，请确认支持图片输入' : '响应为空，请检查模型 ID',
-        errorKind: 'not_found_model',
+        errorMessage: mode === 'vision'
+          ? '模型未返回图片分析结果，请确认 Base URL、模型 ID 与图片输入支持'
+          : '响应为空，请检查 Base URL、模型 ID 或服务返回格式',
+        errorKind: 'unknown',
       }
     }
     return { status: 'success', latencyMs: elapsedMs }
