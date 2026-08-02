@@ -7,7 +7,7 @@ function App() {
   return (
     <ErrorBoundary>
       <TooltipProvider delay={200}>
-        <div className="flex h-screen bg-[var(--bg-main)] text-[var(--text-primary)]">
+        <div className="flex h-full overflow-clip bg-[var(--bg-main)] text-[var(--text-primary)]">
           <Sidebar />
           <MainContent />
         </div>

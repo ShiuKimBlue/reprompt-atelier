@@ -25,7 +25,7 @@ export function MainContent() {
   const { activeTab, setMobileSidebarOpen } = useUIStore()
 
   return (
-    <main className="relative min-w-0 flex-1 overflow-hidden bg-[var(--bg-main)]">
+    <main className="relative min-w-0 flex-1 overflow-clip bg-[var(--bg-main)]">
       <Button
         type="button"
         variant="ghost"

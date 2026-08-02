@@ -108,7 +108,7 @@ export function GalleryView() {
   }, [])
 
   return (
-    <div className="relative h-full overflow-hidden">
+    <div className="relative h-full overflow-clip">
       <div ref={scrollContainerRef} className="h-full overflow-y-auto overflow-x-hidden scrollbar-gutter-stable">
         {/* Hero */}
         <GalleryHero onStart={scrollToContent} />

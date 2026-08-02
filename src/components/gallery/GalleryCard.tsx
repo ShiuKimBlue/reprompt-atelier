@@ -7,9 +7,18 @@ interface GalleryCardProps {
   onClick: (item: PromptItem, rect: DOMRect) => void
 }
 
+function toCssAspectRatio(aspectRatio: string): string | undefined {
+  const parts = aspectRatio.split(':')
+  if (parts.length !== 2) return undefined
+  const w = Number.parseFloat(parts[0])
+  const h = Number.parseFloat(parts[1])
+  return Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 ? `auto ${w} / ${h}` : undefined
+}
+
 export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
   ({ item, onClick }, ref) => {
     const [imgError, setImgError] = useState(false)
+    const cssAspectRatio = toCssAspectRatio(item.aspectRatio)
 
     const handleClick = useCallback((e: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>) => {
       const rect = e.currentTarget.getBoundingClientRect()
@@ -29,8 +38,7 @@ export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
         data-gallery-id={item.id}
         role="button"
         tabIndex={0}
-        className="rounded-xl overflow-hidden cursor-pointer outline-none transition-transform duration-200 ease-out hover:scale-[1.015] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]"
-        style={{ contentVisibility: 'auto', containIntrinsicSize: '300px 400px' }}
+        className="group rounded-xl overflow-clip cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]"
         onClick={handleClick}
         onKeyDown={handleKeyDown}
       >
@@ -45,7 +53,8 @@ export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
             src={item.imageUrl}
             alt={`${item.title}，模型 ${item.model}`}
             loading="lazy"
-            className="w-full h-auto block"
+            className="block w-full h-auto transition-transform duration-200 ease-out motion-safe:group-hover:scale-[1.02]"
+            style={cssAspectRatio ? { aspectRatio: cssAspectRatio } : undefined}
             onError={() => setImgError(true)}
           />
         )}
