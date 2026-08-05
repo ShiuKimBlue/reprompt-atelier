@@ -9,6 +9,7 @@ const PANEL_WIDTH = 360
 const OPEN_MS = 420
 const CLOSE_MS = 260
 const CLOSE_UNMOUNT_MS = 280
+const EDGE_REVEAL_PX = 120
 
 interface RectBox {
   left: number
@@ -87,6 +88,9 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   )
   const [imgError, setImgError] = useState(false)
   const [retryToken, setRetryToken] = useState(0)
+  const [edgeReveal, setEdgeReveal] = useState<'left' | 'right' | null>(null)
+  const [hoveredNav, setHoveredNav] = useState<'left' | 'right' | null>(null)
+  const [switchAnim, setSwitchAnim] = useState<'prev' | 'next' | null>(null)
   const { status: copyStatus, copy, reset: resetCopy } = useCopyToClipboard()
   const overlayRef = useRef<HTMLDivElement>(null)
   const latestItemIdRef = useRef(item.id)
@@ -94,42 +98,64 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   const hasCompletedOpenRef = useRef(false)
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const clipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const switchAnimTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null)
   const prefersReducedMotion = usePrefersReducedMotion()
 
   const copied = copyStatus === 'copied'
   const copyFailed = copyStatus === 'failed'
 
+  const hasMultiple = Boolean(items && items.length > 1)
   const currentIndex = useMemo(() => {
     if (!items || items.length === 0) return -1
     return items.findIndex((entry) => entry.id === item.id)
   }, [items, item.id])
 
-  const prevItem = currentIndex > 0 ? items?.[currentIndex - 1] : undefined
-  const nextItem = items && currentIndex >= 0 && currentIndex < items.length - 1 ? items[currentIndex + 1] : undefined
+  const prevItem =
+    hasMultiple && currentIndex >= 0
+      ? items![(currentIndex - 1 + items!.length) % items!.length]
+      : undefined
+  const nextItem =
+    hasMultiple && currentIndex >= 0
+      ? items![(currentIndex + 1) % items!.length]
+      : undefined
 
-  const switchToItem = useCallback((target: PromptItem | undefined) => {
+  const switchToItem = useCallback((target: PromptItem | undefined, direction?: 'prev' | 'next') => {
     if (!target || !onSelectItem || closingRef.current) return
     setImgError(false)
     setRetryToken(0)
     setImgDims(dimsFromAspectRatio(target.aspectRatio))
     resetCopy()
+    if (switchAnimTimerRef.current) {
+      clearTimeout(switchAnimTimerRef.current)
+      switchAnimTimerRef.current = null
+    }
+    if (!prefersReducedMotion && direction) {
+      setSwitchAnim(direction)
+      switchAnimTimerRef.current = setTimeout(() => {
+        switchAnimTimerRef.current = null
+        setSwitchAnim(null)
+      }, 200)
+    } else {
+      setSwitchAnim(null)
+    }
     onSelectItem(target)
     const card = document.querySelector<HTMLElement>(`[data-gallery-id="${CSS.escape(target.id)}"]`)
     card?.scrollIntoView({ block: 'nearest', behavior: 'auto' })
     requestAnimationFrame(() => {
       const active = document.activeElement
-      if (!active || active === document.body || active.hasAttribute('disabled')) {
+      if (!active || active === document.body) {
         overlayRef.current?.querySelector<HTMLElement>('button[aria-label*="复制"]')?.focus()
       }
     })
-  }, [onSelectItem, resetCopy])
+  }, [onSelectItem, prefersReducedMotion, resetCopy])
 
   const switchPrevRef = useRef<() => void>(() => {})
   const switchNextRef = useRef<() => void>(() => {})
 
   useEffect(() => {
-    switchPrevRef.current = () => switchToItem(prevItem)
-    switchNextRef.current = () => switchToItem(nextItem)
+    switchPrevRef.current = () => switchToItem(prevItem, 'prev')
+    switchNextRef.current = () => switchToItem(nextItem, 'next')
   }, [nextItem, prevItem, switchToItem])
 
   const clearExitTimer = useCallback(() => {
@@ -154,6 +180,10 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     () => () => {
       clearExitTimer()
       clearClipTimer()
+      if (switchAnimTimerRef.current) {
+        clearTimeout(switchAnimTimerRef.current)
+        switchAnimTimerRef.current = null
+      }
     },
     [clearExitTimer, clearClipTimer],
   )
@@ -227,6 +257,13 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
       closingRef.current = true
       clearExitTimer()
       clearClipTimer()
+      if (switchAnimTimerRef.current) {
+        clearTimeout(switchAnimTimerRef.current)
+        switchAnimTimerRef.current = null
+      }
+      setSwitchAnim(null)
+      setEdgeReveal(null)
+      setHoveredNav(null)
       setClipShell(false)
 
       if (prefersReducedMotion) {
@@ -413,7 +450,26 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
 
   const chromeOpen = phase === 'open'
   const overlayOpen = phase === 'open'
-  const showSequenceNav = Boolean(items && items.length > 1 && onSelectItem)
+  const showSequenceNav = Boolean(hasMultiple && onSelectItem)
+
+  const handleOverlayPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!showSequenceNav || phase !== 'open' || e.pointerType !== 'mouse') return
+    const target = e.target as HTMLElement | null
+    if (target?.closest('[data-lightbox-scroll]')) {
+      setEdgeReveal((prev) => (prev === null ? prev : null))
+      return
+    }
+    const vw = window.innerWidth
+    const threshold = Math.min(EDGE_REVEAL_PX, vw * 0.16)
+    const inCloseCorner = e.clientY < 76 && e.clientX > vw - 84
+    let nextEdge: 'left' | 'right' | null = null
+    if (e.clientX <= threshold) {
+      nextEdge = 'left'
+    } else if (!inCloseCorner && e.clientX >= vw - threshold) {
+      nextEdge = 'right'
+    }
+    setEdgeReveal((prev) => (prev === nextEdge ? prev : nextEdge))
+  }
 
   const content = (
     <div
@@ -430,6 +486,11 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
           ? 'none'
           : 'background-color 300ms ease-out, backdrop-filter 300ms ease-out',
       }}
+      onPointerMove={handleOverlayPointerMove}
+      onPointerLeave={() => {
+        setEdgeReveal(null)
+        setHoveredNav(null)
+      }}
       onClick={(e) => {
         if (e.target === overlayRef.current) handleClose()
       }}
@@ -439,7 +500,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
         onClick={handleClose}
         aria-label="关闭画廊预览"
         title="关闭画廊预览"
-        className="absolute top-4 right-4 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-black/45 text-white/85 outline-none transition-[opacity,background,color] duration-150 hover:bg-black/65 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:top-5 sm:right-5"
+        className="absolute top-4 right-4 z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-black/45 text-white/85 outline-none transition-[opacity,background,color] duration-150 hover:bg-black/65 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:top-5 sm:right-5"
         style={{
           opacity: chromeOpen ? 1 : 0,
           transitionDelay: chromeOpen && !prefersReducedMotion ? '200ms' : '0ms',
@@ -447,6 +508,41 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
       >
         <X className="w-5 h-5" />
       </button>
+
+      {showSequenceNav && (
+        <>
+          <button
+            type="button"
+            onClick={() => switchToItem(prevItem, 'prev')}
+            onMouseEnter={() => setHoveredNav('left')}
+            onMouseLeave={() => setHoveredNav((prev) => (prev === 'left' ? null : prev))}
+            aria-label="上一张作品"
+            title="上一张 (←)"
+            className={`absolute left-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/85 backdrop-blur-md outline-none transition-[opacity,background-color,color,transform] duration-200 hover:scale-105 hover:bg-black/55 hover:text-white active:scale-95 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:left-5 ${
+              chromeOpen && (edgeReveal === 'left' || hoveredNav === 'left')
+                ? `pointer-events-auto ${hoveredNav === 'left' ? 'opacity-100' : 'opacity-65'}`
+                : 'pointer-events-none opacity-0'
+            }`}
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => switchToItem(nextItem, 'next')}
+            onMouseEnter={() => setHoveredNav('right')}
+            onMouseLeave={() => setHoveredNav((prev) => (prev === 'right' ? null : prev))}
+            aria-label="下一张作品"
+            title="下一张 (→)"
+            className={`absolute right-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/85 backdrop-blur-md outline-none transition-[opacity,background-color,color,transform] duration-200 hover:scale-105 hover:bg-black/55 hover:text-white active:scale-95 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:right-5 ${
+              chromeOpen && (edgeReveal === 'right' || hoveredNav === 'right')
+                ? `pointer-events-auto ${hoveredNav === 'right' ? 'opacity-100' : 'opacity-65'}`
+                : 'pointer-events-none opacity-0'
+            }`}
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </>
+      )}
 
       {/* Shell: layout only — no opacity gate; overflow visible so FLIP travel isn't clipped */}
       <div
@@ -459,12 +555,36 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
         }}
       >
         <div
-          className="relative flex items-center justify-center overflow-visible pointer-events-auto"
+          className="relative flex items-center justify-center overflow-visible pointer-events-auto touch-pan-y"
           style={{
             width: dims.imgW,
             height: dims.imgH,
             background: phase === 'open' ? 'rgba(0,0,0,0.25)' : 'transparent',
             transition: prefersReducedMotion ? 'none' : 'background-color 300ms ease-out',
+          }}
+          onTouchStart={(e) => {
+            if (!showSequenceNav || phase !== 'open' || e.touches?.length !== 1) {
+              touchStartRef.current = null
+              return
+            }
+            const t = e.touches[0]
+            touchStartRef.current = t ? { x: t.clientX, y: t.clientY } : null
+          }}
+          onTouchEnd={(e) => {
+            const start = touchStartRef.current
+            touchStartRef.current = null
+            if (!start || !showSequenceNav || phase !== 'open' || e.changedTouches?.length !== 1) return
+            const t = e.changedTouches[0]
+            if (!t) return
+            const dx = t.clientX - start.x
+            const dy = t.clientY - start.y
+            if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+              if (dx < 0) switchToItem(nextItem, 'next')
+              else switchToItem(prevItem, 'prev')
+            }
+          }}
+          onTouchCancel={() => {
+            touchStartRef.current = null
           }}
         >
           {imgError ? (
@@ -487,21 +607,32 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
               </button>
             </div>
           ) : (
-            <img
-              key={`${item.id}-${retryToken}`}
-              src={item.imageUrl}
-              alt={item.title}
-              className="w-full h-full object-contain select-none"
-              style={{
-                transformOrigin: 'center center',
-                willChange: prefersReducedMotion ? undefined : 'transform',
-                ...getImageTransform(),
-                transition: imageTransition,
-              }}
-              draggable={false}
-              onLoad={handleVisibleImgLoad}
-              onError={() => setImgError(true)}
-            />
+            <div
+              key={item.id}
+              className={`h-full w-full ${
+                !prefersReducedMotion && switchAnim === 'next'
+                  ? 'lightbox-switch-next'
+                  : !prefersReducedMotion && switchAnim === 'prev'
+                    ? 'lightbox-switch-prev'
+                    : ''
+              }`}
+            >
+              <img
+                key={`${item.id}-${retryToken}`}
+                src={item.imageUrl}
+                alt={item.title}
+                className="w-full h-full object-contain select-none"
+                style={{
+                  transformOrigin: 'center center',
+                  willChange: prefersReducedMotion ? undefined : 'transform',
+                  ...getImageTransform(),
+                  transition: imageTransition,
+                }}
+                draggable={false}
+                onLoad={handleVisibleImgLoad}
+                onError={() => setImgError(true)}
+              />
+            </div>
           )}
         </div>
 
@@ -522,15 +653,10 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
                 : `transform 320ms cubic-bezier(0.16, 1, 0.3, 1) 80ms, opacity 320ms ease-out 80ms`,
           }}
         >
-          <div className="flex items-start justify-between gap-3 border-b border-[var(--border-color)] px-5 pt-4 pb-3 sm:px-6 sm:pt-5">
-            <h2 className="min-w-0 flex-1 text-base font-semibold leading-snug text-[var(--text-primary)] sm:text-lg">
+          <div className="border-b border-[var(--border-color)] px-5 pt-4 pb-3 sm:px-6 sm:pt-5">
+            <h2 className="text-base font-semibold leading-snug text-[var(--text-primary)] sm:text-lg">
               {item.title}
             </h2>
-            {showSequenceNav && currentIndex >= 0 && (
-              <span className="shrink-0 rounded-md bg-[var(--bg-input)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
-                {currentIndex + 1} / {items!.length}
-              </span>
-            )}
           </div>
 
           <div className="flex flex-wrap gap-2 border-b border-[var(--border-color)] px-5 py-2.5 sm:px-6">
@@ -544,6 +670,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
               提示词
             </span>
             <div
+              data-lightbox-scroll
               tabIndex={0}
               aria-label="提示词全文，可滚动阅读并手动选择复制"
               className="flex-1 min-h-0 rounded-lg overflow-y-auto p-3.5 sm:p-4 text-sm leading-relaxed text-[var(--text-secondary)] whitespace-pre-wrap break-words outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)]"
@@ -560,51 +687,25 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
           </div>
 
           <div className="border-t border-[var(--border-color)] px-5 py-3 sm:px-6">
-            <div className="flex items-center gap-2">
-              {showSequenceNav && (
-                <button
-                  type="button"
-                  onClick={() => switchToItem(prevItem)}
-                  disabled={!prevItem}
-                  aria-label="上一张作品"
-                  title="上一张 (←)"
-                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] text-[var(--text-secondary)] outline-none transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
+            <button
+              type="button"
+              onClick={handleCopy}
+              aria-label={copied ? '提示词已复制' : copyFailed ? '复制提示词失败' : '复制提示词'}
+              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold cursor-pointer outline-none transition-[background,color,transform] duration-150 hover:scale-[1.01] active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)]"
+              style={{
+                background: copied ? 'var(--accent-light)' : copyFailed ? 'rgba(239,68,68,0.08)' : 'var(--accent-primary)',
+                color: copied ? 'var(--accent-primary)' : copyFailed ? '#EF4444' : 'white',
+                border: copyFailed ? '1px solid rgba(239,68,68,0.22)' : '1px solid transparent',
+              }}
+            >
+              {copied ? (
+                <><Check className="w-4 h-4" /> 已复制</>
+              ) : copyFailed ? (
+                <><X className="w-4 h-4" /> 手动复制</>
+              ) : (
+                <><Copy className="w-4 h-4" /> 复制提示词</>
               )}
-              <button
-                type="button"
-                onClick={handleCopy}
-                aria-label={copied ? '提示词已复制' : copyFailed ? '复制提示词失败' : '复制提示词'}
-                className="flex h-9 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold cursor-pointer outline-none transition-[background,color,transform] duration-150 hover:scale-[1.01] active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)]"
-                style={{
-                  background: copied ? 'var(--accent-light)' : copyFailed ? 'rgba(239,68,68,0.08)' : 'var(--accent-primary)',
-                  color: copied ? 'var(--accent-primary)' : copyFailed ? '#EF4444' : 'white',
-                  border: copyFailed ? '1px solid rgba(239,68,68,0.22)' : '1px solid transparent',
-                }}
-              >
-                {copied ? (
-                  <><Check className="w-4 h-4" /> 已复制</>
-                ) : copyFailed ? (
-                  <><X className="w-4 h-4" /> 手动复制</>
-                ) : (
-                  <><Copy className="w-4 h-4" /> 复制提示词</>
-                )}
-              </button>
-              {showSequenceNav && (
-                <button
-                  type="button"
-                  onClick={() => switchToItem(nextItem)}
-                  disabled={!nextItem}
-                  aria-label="下一张作品"
-                  title="下一张 (→)"
-                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] text-[var(--text-secondary)] outline-none transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              )}
-            </div>
+            </button>
           </div>
         </div>
       </div>

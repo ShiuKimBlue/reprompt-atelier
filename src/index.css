@@ -424,6 +424,22 @@
   opacity: 0;
 }
 
+/* Lightbox image sequence micro-slide */
+@keyframes lightboxSwitchNext {
+  from { opacity: 0.72; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes lightboxSwitchPrev {
+  from { opacity: 0.72; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.lightbox-switch-next {
+  animation: lightboxSwitchNext 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lightbox-switch-prev {
+  animation: lightboxSwitchPrev 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 /* Scroll-to-top button entrance */
 @keyframes slideUpFade {
   from { opacity: 0; transform: translateY(8px); }
@@ -553,6 +569,8 @@ code {
   .bulb-flash,
   .bulb-glow-on,
   .bulb-ripple-effect,
+  .lightbox-switch-next,
+  .lightbox-switch-prev,
   .scroll-top-btn-enter {
     animation: none !important;
   }
