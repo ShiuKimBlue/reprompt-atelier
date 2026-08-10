@@ -89,7 +89,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   const [imgError, setImgError] = useState(false)
   const [retryToken, setRetryToken] = useState(0)
   const [edgeReveal, setEdgeReveal] = useState<'left' | 'right' | null>(null)
-  const [hoveredNav, setHoveredNav] = useState<'left' | 'right' | null>(null)
+  const [hoveredControl, setHoveredControl] = useState<'close' | 'prev' | 'next' | null>(null)
   const [switchAnim, setSwitchAnim] = useState<'prev' | 'next' | null>(null)
   const { status: copyStatus, copy, reset: resetCopy } = useCopyToClipboard()
   const overlayRef = useRef<HTMLDivElement>(null)
@@ -263,7 +263,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
       }
       setSwitchAnim(null)
       setEdgeReveal(null)
-      setHoveredNav(null)
+      setHoveredControl(null)
       setClipShell(false)
 
       if (prefersReducedMotion) {
@@ -461,13 +461,12 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     }
     const vw = window.innerWidth
     const threshold = Math.min(EDGE_REVEAL_PX, vw * 0.16)
-    const inCloseCorner = e.clientY < 76 && e.clientX > vw - 84
-    let nextEdge: 'left' | 'right' | null = null
-    if (e.clientX <= threshold) {
-      nextEdge = 'left'
-    } else if (!inCloseCorner && e.clientX >= vw - threshold) {
-      nextEdge = 'right'
-    }
+    const nextEdge: 'left' | 'right' | null =
+      e.clientX <= threshold
+        ? 'left'
+        : e.clientX >= vw - threshold
+          ? 'right'
+          : null
     setEdgeReveal((prev) => (prev === nextEdge ? prev : nextEdge))
   }
 
@@ -489,58 +488,60 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
       onPointerMove={handleOverlayPointerMove}
       onPointerLeave={() => {
         setEdgeReveal(null)
-        setHoveredNav(null)
+        setHoveredControl(null)
       }}
       onClick={(e) => {
         if (e.target === overlayRef.current) handleClose()
       }}
     >
-      <button
-        type="button"
-        onClick={handleClose}
-        aria-label="关闭画廊预览"
+      <LightboxOverlayButton
+        label="关闭画廊预览"
         title="关闭画廊预览"
-        className="absolute top-4 right-4 z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-black/45 text-white/85 outline-none transition-[opacity,background,color] duration-150 hover:bg-black/65 hover:text-white focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:top-5 sm:right-5"
-        style={{
-          opacity: chromeOpen ? 1 : 0,
-          transitionDelay: chromeOpen && !prefersReducedMotion ? '200ms' : '0ms',
-        }}
+        positionClassName="top-4 right-4 sm:top-5 sm:right-5"
+        visible={chromeOpen}
+        emphasized
+        onClick={handleClose}
+        onHoverChange={(hovered) =>
+          setHoveredControl((prev) => (hovered ? 'close' : prev === 'close' ? null : prev))
+        }
       >
         <X className="w-5 h-5" />
-      </button>
+      </LightboxOverlayButton>
 
       {showSequenceNav && (
         <>
-          <button
-            type="button"
-            onClick={() => switchToItem(prevItem, 'prev')}
-            onMouseEnter={() => setHoveredNav('left')}
-            onMouseLeave={() => setHoveredNav((prev) => (prev === 'left' ? null : prev))}
-            aria-label="上一张作品"
+          <LightboxOverlayButton
+            label="上一张作品"
             title="上一张 (←)"
-            className={`absolute left-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/85 backdrop-blur-md outline-none transition-[opacity,background-color,color,transform] duration-200 hover:scale-105 hover:bg-black/55 hover:text-white active:scale-95 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:left-5 ${
-              chromeOpen && (edgeReveal === 'left' || hoveredNav === 'left')
-                ? `pointer-events-auto ${hoveredNav === 'left' ? 'opacity-100' : 'opacity-65'}`
-                : 'pointer-events-none opacity-0'
-            }`}
+            positionClassName="left-3 top-1/2 -translate-y-1/2 sm:left-5"
+            visible={
+              chromeOpen &&
+              (edgeReveal === 'left' || hoveredControl === 'close' || hoveredControl === 'prev')
+            }
+            emphasized={hoveredControl === 'prev'}
+            onClick={() => switchToItem(prevItem, 'prev')}
+            onHoverChange={(hovered) =>
+              setHoveredControl((prev) => (hovered ? 'prev' : prev === 'prev' ? null : prev))
+            }
           >
             <ChevronLeft className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => switchToItem(nextItem, 'next')}
-            onMouseEnter={() => setHoveredNav('right')}
-            onMouseLeave={() => setHoveredNav((prev) => (prev === 'right' ? null : prev))}
-            aria-label="下一张作品"
+          </LightboxOverlayButton>
+          <LightboxOverlayButton
+            label="下一张作品"
             title="下一张 (→)"
-            className={`absolute right-3 top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/85 backdrop-blur-md outline-none transition-[opacity,background-color,color,transform] duration-200 hover:scale-105 hover:bg-black/55 hover:text-white active:scale-95 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:right-5 ${
-              chromeOpen && (edgeReveal === 'right' || hoveredNav === 'right')
-                ? `pointer-events-auto ${hoveredNav === 'right' ? 'opacity-100' : 'opacity-65'}`
-                : 'pointer-events-none opacity-0'
-            }`}
+            positionClassName="right-3 top-1/2 -translate-y-1/2 sm:right-5"
+            visible={
+              chromeOpen &&
+              (edgeReveal === 'right' || hoveredControl === 'close' || hoveredControl === 'next')
+            }
+            emphasized={hoveredControl === 'next'}
+            onClick={() => switchToItem(nextItem, 'next')}
+            onHoverChange={(hovered) =>
+              setHoveredControl((prev) => (hovered ? 'next' : prev === 'next' ? null : prev))
+            }
           >
             <ChevronRight className="h-5 w-5" />
-          </button>
+          </LightboxOverlayButton>
         </>
       )}
 
@@ -713,6 +714,48 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   )
 
   return createPortal(content, document.body)
+}
+
+interface LightboxOverlayButtonProps {
+  label: string
+  title: string
+  positionClassName: string
+  visible: boolean
+  emphasized?: boolean
+  onClick: () => void
+  onHoverChange?: (hovered: boolean) => void
+  children: React.ReactNode
+}
+
+function LightboxOverlayButton({
+  label,
+  title,
+  positionClassName,
+  visible,
+  emphasized = false,
+  onClick,
+  onHoverChange,
+  children,
+}: LightboxOverlayButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') onHoverChange?.(true)
+      }}
+      onPointerLeave={() => onHoverChange?.(false)}
+      aria-label={label}
+      title={title}
+      className={`absolute z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/85 backdrop-blur-md outline-none transition-[opacity,background-color,color,transform] duration-200 hover:bg-black/55 hover:text-white motion-safe:hover:scale-105 motion-safe:active:scale-95 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:h-11 sm:w-11 ${positionClassName} ${
+        visible
+          ? `pointer-events-auto ${emphasized ? 'opacity-100' : 'opacity-65'}`
+          : 'pointer-events-none opacity-0'
+      }`}
+    >
+      {children}
+    </button>
+  )
 }
 
 function MetaBadge({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
