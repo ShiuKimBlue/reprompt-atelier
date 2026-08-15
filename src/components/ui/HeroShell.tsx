@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
 const PHRASE_INTERVAL_MS = 4500
+const HERO_HALO_SIZE = 400
 
 interface HeroShellProps {
   icon: LucideIcon
@@ -13,7 +14,6 @@ interface HeroShellProps {
   cta: ReactNode
   children?: ReactNode
   showParticles?: boolean
-  glowSize?: 300 | 400
 }
 
 export function HeroCta({
@@ -70,7 +70,6 @@ export function HeroShell({
   cta,
   children,
   showParticles = true,
-  glowSize = 400,
 }: HeroShellProps) {
   const [phraseIndex, setPhraseIndex] = useState(0)
   const prefersReducedMotion = usePrefersReducedMotion()
@@ -86,17 +85,7 @@ export function HeroShell({
   }, [cyclePhrase, phrases.length, prefersReducedMotion])
 
   return (
-    <div className="relative flex min-h-full flex-1 flex-col items-center justify-center overflow-hidden px-4 py-12 sm:px-6">
-      <div
-        className="pointer-events-none absolute left-1/2 -translate-x-1/2"
-        style={{
-          top: glowSize === 300 ? -60 : -80,
-          width: glowSize,
-          height: glowSize,
-          background: 'radial-gradient(circle, rgba(76,136,255,0.08) 0%, transparent 70%)',
-        }}
-      />
-
+    <div className="relative isolate flex min-h-full flex-1 flex-col items-center justify-center overflow-hidden px-4 py-12 sm:px-6">
       {showParticles && (
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           {Array.from({ length: 8 }).map((_, i) => (
@@ -114,6 +103,17 @@ export function HeroShell({
       )}
 
       <div className="relative mb-7">
+        <div className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center">
+          <div
+            className="hero-halo shrink-0 rounded-full"
+            style={{
+              width: HERO_HALO_SIZE,
+              height: HERO_HALO_SIZE,
+              background: 'radial-gradient(circle, rgba(76,136,255,0.12) 0%, rgba(76,136,255,0.04) 42%, transparent 72%)',
+              animation: prefersReducedMotion ? 'none' : 'heroHaloBreathe 3s ease-in-out infinite',
+            }}
+          />
+        </div>
         <div
           className="flex h-14 w-14 items-center justify-center rounded-[18px]"
           style={{

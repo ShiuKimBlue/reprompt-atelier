@@ -31,7 +31,6 @@ export function RepromptHero({ onSelectMode }: RepromptHeroProps) {
       phrases={PHRASES}
       tags={['高效', '精准', '可复用']}
       showParticles={false}
-      glowSize={300}
       cta={<HeroCta label="开始设计" icon={ArrowRight} onClick={() => onSelectMode('quick')} />}
     >
       <div className="mb-8 grid w-full max-w-md grid-cols-3 gap-2.5 sm:gap-3">

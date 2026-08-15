@@ -167,6 +167,10 @@
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(1.15); opacity: 0.4; }
 }
+@keyframes heroHaloBreathe {
+  0%, 100% { transform: scale(0.95); opacity: 0.75; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
 
 /* Carousel per-phrase fade + slide (4.2s animation within 4.5s interval for comfortable reading) */
 @keyframes fadeSlideIn {
@@ -542,6 +546,7 @@ code {
     animation: none !important;
   }
 
+  .hero-halo,
   .hero-reveal-card {
     animation: none !important;
   }
