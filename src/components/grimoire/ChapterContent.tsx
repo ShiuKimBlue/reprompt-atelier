@@ -51,6 +51,7 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
   const [error, setError] = useState<string | null>(null)
   const [retryToken, setRetryToken] = useState(0)
   const [contentPhase, setContentPhase] = useState<'idle' | 'entering' | 'exiting'>('idle')
+  const [enterVariant, setEnterVariant] = useState<'initial' | 'prev' | 'next' | 'neutral'>('initial')
   const { prefersReducedMotion, scrollToPosition } = useSmoothScroll()
   const addRecentItem = useGrimoireStore((state) => state.addRecentItem)
   const recentItems = useGrimoireStore((state) => state.recentItems)
@@ -59,6 +60,9 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const enterResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const hasContentRef = useRef(false)
+  const hasLoadedInitialRef = useRef(false)
+  const prevFlatIndexRef = useRef(-1)
+  const currentIndexRef = useRef(-1)
   const prefersReducedMotionRef = useRef(prefersReducedMotion)
   const scrollToPositionRef = useRef(scrollToPosition)
 
@@ -108,6 +112,10 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
   const currentIndex = flatItems.findIndex(
     (item) => item.chapterId === chapterId && item.sectionId === sectionId && item.subSectionId === subSectionId
   )
+
+  useEffect(() => {
+    currentIndexRef.current = currentIndex
+  }, [currentIndex])
   const prevItem = currentIndex > 0 ? flatItems[currentIndex - 1] : null
   const nextItem = currentIndex < flatItems.length - 1 ? flatItems[currentIndex + 1] : null
 
@@ -131,6 +139,8 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
         setContent(null)
         setLoadedFileId(null)
         hasContentRef.current = false
+        hasLoadedInitialRef.current = false
+        prevFlatIndexRef.current = -1
         setError(null)
         setLoading(false)
         setContentPhase('idle')
@@ -178,6 +188,19 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
           exitTimerRef.current = null
         }
         const stillReduced = prefersReducedMotionRef.current
+        const targetIndex = currentIndexRef.current
+        const prevIndex = prevFlatIndexRef.current
+        const nextVariant: 'initial' | 'prev' | 'next' | 'neutral' = !hasLoadedInitialRef.current
+          ? 'initial'
+          : targetIndex >= 0 && prevIndex >= 0 && targetIndex !== prevIndex
+            ? targetIndex > prevIndex
+              ? 'next'
+              : 'prev'
+            : 'neutral'
+        hasLoadedInitialRef.current = true
+        prevFlatIndexRef.current = targetIndex
+
+        setEnterVariant(nextVariant)
         setContent(text)
         setLoadedFileId(fileId)
         hasContentRef.current = true
@@ -187,7 +210,7 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
           enterResetTimerRef.current = setTimeout(() => {
             setContentPhase('idle')
             enterResetTimerRef.current = null
-          }, 280)
+          }, nextVariant === 'initial' ? 390 : 260)
         }
         const title = currentSubSection?.title ?? currentSection?.title ?? currentChapter?.title ?? fileId
         const path = [currentChapter?.title, currentSection?.title, currentSubSection?.title].filter(Boolean).join(' / ')
@@ -337,7 +360,19 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
           {content && (
             <div
               key={loadedFileId ?? 'empty'}
-              className={contentPhase === 'exiting' ? 'grimoire-content-exit' : contentPhase === 'entering' ? 'grimoire-content-enter' : ''}
+              className={
+                contentPhase === 'exiting'
+                  ? 'grimoire-content-exit'
+                  : contentPhase === 'entering'
+                    ? enterVariant === 'initial'
+                      ? 'grimoire-content-enter'
+                      : enterVariant === 'next'
+                        ? 'grimoire-chapter-enter-next'
+                        : enterVariant === 'prev'
+                          ? 'grimoire-chapter-enter-prev'
+                          : 'grimoire-chapter-enter'
+                    : ''
+              }
             >
               <MarkdownRenderer content={content} onNavigate={handleInternalLink} />
             </div>

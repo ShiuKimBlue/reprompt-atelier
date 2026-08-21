@@ -440,6 +440,14 @@
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
+@keyframes grimoireChapterNextEnter {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes grimoireChapterPrevEnter {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
 @keyframes grimoireContentExit {
   from { opacity: 1; transform: translateY(0); filter: blur(0); }
   to { opacity: 0; transform: translateY(4px); filter: blur(1px); }
@@ -477,6 +485,15 @@
 }
 .grimoire-content-enter {
   animation: grimoireContentEnter 240ms ease-out 150ms both;
+}
+.grimoire-chapter-enter {
+  animation: grimoireContentEnter 220ms var(--motion-ease-out);
+}
+.grimoire-chapter-enter-next {
+  animation: grimoireChapterNextEnter 240ms var(--motion-ease-out);
+}
+.grimoire-chapter-enter-prev {
+  animation: grimoireChapterPrevEnter 240ms var(--motion-ease-out);
 }
 
 /* Bulb toggle animations */
@@ -516,20 +533,52 @@
   opacity: 0;
 }
 
-/* Lightbox image sequence micro-slide */
-@keyframes lightboxSwitchNext {
-  from { opacity: 0.72; transform: translateX(18px); }
+/* Lightbox image sequence dual-layer transition & panel glide */
+@keyframes lightboxSlideInNext {
+  from { opacity: 0; transform: translateX(36px) scale(0.985); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes lightboxSlideInPrev {
+  from { opacity: 0; transform: translateX(-36px) scale(0.985); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes lightboxSlideOutNext {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to { opacity: 0; transform: translateX(-36px) scale(0.985); }
+}
+@keyframes lightboxSlideOutPrev {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to { opacity: 0; transform: translateX(36px) scale(0.985); }
+}
+@keyframes lightboxPanelNext {
+  from { opacity: 0; transform: translateX(12px); }
   to { opacity: 1; transform: translateX(0); }
 }
-@keyframes lightboxSwitchPrev {
-  from { opacity: 0.72; transform: translateX(-18px); }
+@keyframes lightboxPanelPrev {
+  from { opacity: 0; transform: translateX(-12px); }
   to { opacity: 1; transform: translateX(0); }
 }
-.lightbox-switch-next {
-  animation: lightboxSwitchNext 180ms cubic-bezier(0.16, 1, 0.3, 1);
+.lightbox-slide-in-next {
+  animation: lightboxSlideInNext 280ms var(--motion-ease-out);
+  will-change: transform, opacity;
 }
-.lightbox-switch-prev {
-  animation: lightboxSwitchPrev 180ms cubic-bezier(0.16, 1, 0.3, 1);
+.lightbox-slide-in-prev {
+  animation: lightboxSlideInPrev 280ms var(--motion-ease-out);
+  will-change: transform, opacity;
+}
+.lightbox-slide-out-next {
+  animation: lightboxSlideOutNext 220ms var(--motion-ease-out) forwards;
+  will-change: transform, opacity;
+}
+.lightbox-slide-out-prev {
+  animation: lightboxSlideOutPrev 220ms var(--motion-ease-out) forwards;
+  will-change: transform, opacity;
+}
+.lightbox-panel-next {
+  animation: lightboxPanelNext 240ms var(--motion-ease-out);
+}
+.lightbox-panel-prev {
+  animation: lightboxPanelPrev 240ms var(--motion-ease-out);
 }
 
 /* Scroll-to-top button entrance */
@@ -668,12 +717,19 @@ code {
   .grimoire-reader-exit,
   .grimoire-nav-enter,
   .grimoire-content-enter,
+  .grimoire-chapter-enter,
+  .grimoire-chapter-enter-next,
+  .grimoire-chapter-enter-prev,
   .grimoire-content-exit,
   .bulb-flash,
   .bulb-glow-on,
   .bulb-ripple-effect,
-  .lightbox-switch-next,
-  .lightbox-switch-prev,
+  .lightbox-slide-in-next,
+  .lightbox-slide-in-prev,
+  .lightbox-slide-out-next,
+  .lightbox-slide-out-prev,
+  .lightbox-panel-next,
+  .lightbox-panel-prev,
   .scroll-top-btn-enter {
     animation: none !important;
   }

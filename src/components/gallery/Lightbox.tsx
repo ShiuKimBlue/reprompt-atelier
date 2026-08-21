@@ -9,7 +9,36 @@ const PANEL_WIDTH = 360
 const OPEN_MS = 420
 const CLOSE_MS = 260
 const CLOSE_UNMOUNT_MS = 280
+const SLIDE_CLEAR_MS = 300
 const EDGE_REVEAL_PX = 120
+
+interface NaturalDims {
+  w: number
+  h: number
+}
+
+interface OutgoingSlide {
+  key: number
+  imageUrl: string
+  direction: 'prev' | 'next'
+}
+
+const naturalDimsCache = new Map<string, NaturalDims>()
+
+function cacheNaturalDims(imageUrl: string, w: number, h: number) {
+  if (w <= 0 || h <= 0) return
+  naturalDimsCache.set(imageUrl, { w, h })
+}
+
+function preloadImageAsset(imageUrl: string) {
+  if (naturalDimsCache.has(imageUrl)) return
+  const img = new Image()
+  img.onload = () => {
+    cacheNaturalDims(imageUrl, img.naturalWidth, img.naturalHeight)
+    img.decode?.().catch(() => {})
+  }
+  img.src = imageUrl
+}
 
 interface RectBox {
   left: number
@@ -84,20 +113,27 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   const [clipShell, setClipShell] = useState(false)
   const [firstRect, setFirstRect] = useState<RectBox>(() => toBox(originRect))
   const [imgDims, setImgDims] = useState<{ w: number; h: number }>(() =>
-    dimsFromAspectRatio(item.aspectRatio),
+    naturalDimsCache.get(item.imageUrl) ?? dimsFromAspectRatio(item.aspectRatio),
   )
   const [imgError, setImgError] = useState(false)
   const [retryToken, setRetryToken] = useState(0)
   const [edgeReveal, setEdgeReveal] = useState<'left' | 'right' | null>(null)
   const [hoveredControl, setHoveredControl] = useState<'close' | 'prev' | 'next' | null>(null)
-  const [switchAnim, setSwitchAnim] = useState<'prev' | 'next' | null>(null)
+  const [slideEpoch, setSlideEpoch] = useState(0)
+  const [switchDirection, setSwitchDirection] = useState<'prev' | 'next' | null>(null)
+  const [incomingAnimating, setIncomingAnimating] = useState(false)
+  const [outgoingSlide, setOutgoingSlide] = useState<OutgoingSlide | null>(null)
+  const [hasSwitched, setHasSwitched] = useState(false)
   const { status: copyStatus, copy, reset: resetCopy } = useCopyToClipboard()
   const overlayRef = useRef<HTMLDivElement>(null)
   const latestItemIdRef = useRef(item.id)
+  const currentItemRef = useRef(item)
+  const imgErrorRef = useRef(imgError)
   const closingRef = useRef(false)
   const hasCompletedOpenRef = useRef(false)
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const clipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const switchCounterRef = useRef(0)
   const switchAnimTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
   const prefersReducedMotion = usePrefersReducedMotion()
@@ -120,25 +156,58 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
       ? items![(currentIndex + 1) % items!.length]
       : undefined
 
+  const clearClipTimer = useCallback(() => {
+    if (clipTimerRef.current) {
+      clearTimeout(clipTimerRef.current)
+      clipTimerRef.current = null
+    }
+  }, [])
+
   const switchToItem = useCallback((target: PromptItem | undefined, direction?: 'prev' | 'next') => {
     if (!target || !onSelectItem || closingRef.current) return
+    const previous = currentItemRef.current
+    const prevHadError = imgErrorRef.current
+    const switchId = ++switchCounterRef.current
+
     setImgError(false)
     setRetryToken(0)
-    setImgDims(dimsFromAspectRatio(target.aspectRatio))
+    const nextDims = naturalDimsCache.get(target.imageUrl) ?? dimsFromAspectRatio(target.aspectRatio)
+    setImgDims((prev) => (prev.w === nextDims.w && prev.h === nextDims.h ? prev : nextDims))
     resetCopy()
+    clearClipTimer()
+    setClipShell(true)
+    setSlideEpoch(switchId)
+
     if (switchAnimTimerRef.current) {
       clearTimeout(switchAnimTimerRef.current)
       switchAnimTimerRef.current = null
     }
+
     if (!prefersReducedMotion && direction) {
-      setSwitchAnim(direction)
+      setHasSwitched(true)
+      setSwitchDirection(direction)
+      setIncomingAnimating(true)
+      setOutgoingSlide(
+        prevHadError
+          ? null
+          : {
+              key: switchId,
+              imageUrl: previous.imageUrl,
+              direction,
+            },
+      )
       switchAnimTimerRef.current = setTimeout(() => {
+        if (switchCounterRef.current !== switchId) return
         switchAnimTimerRef.current = null
-        setSwitchAnim(null)
-      }, 200)
+        setOutgoingSlide(null)
+        setIncomingAnimating(false)
+      }, SLIDE_CLEAR_MS)
     } else {
-      setSwitchAnim(null)
+      setSwitchDirection(null)
+      setIncomingAnimating(false)
+      setOutgoingSlide(null)
     }
+
     onSelectItem(target)
     const card = document.querySelector<HTMLElement>(`[data-gallery-id="${CSS.escape(target.id)}"]`)
     card?.scrollIntoView({ block: 'nearest', behavior: 'auto' })
@@ -148,7 +217,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
         overlayRef.current?.querySelector<HTMLElement>('button[aria-label*="复制"]')?.focus()
       }
     })
-  }, [onSelectItem, prefersReducedMotion, resetCopy])
+  }, [clearClipTimer, onSelectItem, prefersReducedMotion, resetCopy])
 
   const switchPrevRef = useRef<() => void>(() => {})
   const switchNextRef = useRef<() => void>(() => {})
@@ -165,16 +234,14 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     }
   }, [])
 
-  const clearClipTimer = useCallback(() => {
-    if (clipTimerRef.current) {
-      clearTimeout(clipTimerRef.current)
-      clipTimerRef.current = null
-    }
-  }, [])
-
   useEffect(() => {
     latestItemIdRef.current = item.id
-  }, [item.id])
+    currentItemRef.current = item
+  }, [item])
+
+  useEffect(() => {
+    imgErrorRef.current = imgError
+  }, [imgError])
 
   useEffect(
     () => () => {
@@ -188,13 +255,23 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     [clearExitTimer, clearClipTimer],
   )
 
-  // Refine natural dimensions when available (aspectRatio already seeded layout)
+  // Preload adjacent artworks and natural dimensions so prev/next transitions never jump
+  useEffect(() => {
+    if (!hasMultiple) return
+    if (prevItem) preloadImageAsset(prevItem.imageUrl)
+    if (nextItem) preloadImageAsset(nextItem.imageUrl)
+  }, [hasMultiple, prevItem, nextItem])
+
+  // Refine natural dimensions when available (cache or metadata aspectRatio already seeded layout)
   useEffect(() => {
     let cancelled = false
     const img = new Image()
     img.onload = () => {
       if (!cancelled && img.naturalWidth > 0 && img.naturalHeight > 0) {
-        setImgDims({ w: img.naturalWidth, h: img.naturalHeight })
+        const w = img.naturalWidth
+        const h = img.naturalHeight
+        cacheNaturalDims(item.imageUrl, w, h)
+        setImgDims((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
       }
     }
     img.onerror = () => {
@@ -255,13 +332,16 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     handleCloseRef.current = () => {
       if (closingRef.current) return
       closingRef.current = true
+      switchCounterRef.current += 1
       clearExitTimer()
       clearClipTimer()
       if (switchAnimTimerRef.current) {
         clearTimeout(switchAnimTimerRef.current)
         switchAnimTimerRef.current = null
       }
-      setSwitchAnim(null)
+      setIncomingAnimating(false)
+      setSwitchDirection(null)
+      setOutgoingSlide(null)
       setEdgeReveal(null)
       setHoveredControl(null)
       setClipShell(false)
@@ -349,7 +429,10 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   const handleVisibleImgLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const el = e.currentTarget
     if (el.naturalWidth > 0 && el.naturalHeight > 0) {
-      setImgDims({ w: el.naturalWidth, h: el.naturalHeight })
+      const w = el.naturalWidth
+      const h = el.naturalHeight
+      cacheNaturalDims(item.imageUrl, w, h)
+      setImgDims((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
     }
   }
 
@@ -452,6 +535,25 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   const overlayOpen = phase === 'open'
   const showSequenceNav = Boolean(hasMultiple && onSelectItem)
 
+  const containerMorphTransition =
+    !prefersReducedMotion && phase === 'open' && hasSwitched
+      ? 'width 300ms var(--motion-ease-out), height 300ms var(--motion-ease-out)'
+      : 'none'
+
+  const incomingSlideClass =
+    !prefersReducedMotion && incomingAnimating && switchDirection
+      ? switchDirection === 'next'
+        ? 'lightbox-slide-in-next'
+        : 'lightbox-slide-in-prev'
+      : ''
+
+  const panelSlideClass =
+    !prefersReducedMotion && incomingAnimating && switchDirection
+      ? switchDirection === 'next'
+        ? 'lightbox-panel-next'
+        : 'lightbox-panel-prev'
+      : ''
+
   const handleOverlayPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!showSequenceNav || phase !== 'open' || e.pointerType !== 'mouse') return
     const target = e.target as HTMLElement | null
@@ -553,15 +655,21 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
           height: dims.totalH,
           borderRadius: 0,
           overflow: clipShell ? 'hidden' : 'visible',
+          transition: containerMorphTransition,
         }}
       >
         <div
-          className="relative flex items-center justify-center overflow-visible pointer-events-auto touch-pan-y"
+          className="relative flex items-center justify-center pointer-events-auto touch-pan-y"
           style={{
             width: dims.imgW,
             height: dims.imgH,
+            overflow: phase === 'open' && clipShell ? 'hidden' : 'visible',
             background: phase === 'open' ? 'rgba(0,0,0,0.25)' : 'transparent',
-            transition: prefersReducedMotion ? 'none' : 'background-color 300ms ease-out',
+            transition: prefersReducedMotion
+              ? 'none'
+              : hasSwitched && phase === 'open'
+                ? 'background-color 300ms ease-out, width 300ms var(--motion-ease-out), height 300ms var(--motion-ease-out)'
+                : 'background-color 300ms ease-out',
           }}
           onTouchStart={(e) => {
             if (!showSequenceNav || phase !== 'open' || e.touches?.length !== 1) {
@@ -588,8 +696,25 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
             touchStartRef.current = null
           }}
         >
+          {outgoingSlide && !prefersReducedMotion && (
+            <div
+              key={`out-${outgoingSlide.key}`}
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-0 z-10 ${
+                outgoingSlide.direction === 'next' ? 'lightbox-slide-out-next' : 'lightbox-slide-out-prev'
+              }`}
+            >
+              <img
+                src={outgoingSlide.imageUrl}
+                alt=""
+                className="w-full h-full object-contain select-none"
+                draggable={false}
+              />
+            </div>
+          )}
+
           {imgError ? (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[var(--bg-card)]/90 px-6 text-center">
+            <div className="relative z-20 flex h-full w-full flex-col items-center justify-center gap-3 bg-[var(--bg-card)]/90 px-6 text-center">
               <ImageOff className="h-8 w-8 text-[var(--text-muted)]" />
               <p className="text-sm font-medium text-[var(--text-primary)]">图片加载失败</p>
               <button
@@ -609,14 +734,8 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
             </div>
           ) : (
             <div
-              key={item.id}
-              className={`h-full w-full ${
-                !prefersReducedMotion && switchAnim === 'next'
-                  ? 'lightbox-switch-next'
-                  : !prefersReducedMotion && switchAnim === 'prev'
-                    ? 'lightbox-switch-prev'
-                    : ''
-              }`}
+              key={`in-${slideEpoch}`}
+              className={`relative z-20 h-full w-full ${incomingSlideClass}`}
             >
               <img
                 key={`${item.id}-${retryToken}`}
@@ -651,40 +770,44 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
               ? 'none'
               : phase === 'exiting'
                 ? 'transform 200ms ease-in, opacity 200ms ease-in'
-                : `transform 320ms cubic-bezier(0.16, 1, 0.3, 1) 80ms, opacity 320ms ease-out 80ms`,
+                : hasSwitched
+                  ? 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1), opacity 320ms ease-out, width 300ms var(--motion-ease-out), height 300ms var(--motion-ease-out)'
+                  : 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1) 80ms, opacity 320ms ease-out 80ms',
           }}
         >
-          <div className="border-b border-[var(--border-color)] px-5 pt-4 pb-3 sm:px-6 sm:pt-5">
-            <h2 className="text-base font-semibold leading-snug text-[var(--text-primary)] sm:text-lg">
-              {item.title}
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap gap-2 border-b border-[var(--border-color)] px-5 py-2.5 sm:px-6">
-            <MetaBadge label="模型" value={item.model} accent />
-            <MetaBadge label="比例" value={item.aspectRatio} />
-            <MetaBadge label="画质" value={item.resolution} />
-          </div>
-
-          <div className="flex-1 flex flex-col min-h-0 px-5 py-3.5 sm:px-6 sm:py-4">
-            <span className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-2">
-              提示词
-            </span>
-            <div
-              data-lightbox-scroll
-              tabIndex={0}
-              aria-label="提示词全文，可滚动阅读并手动选择复制"
-              className="flex-1 min-h-0 rounded-lg overflow-y-auto p-3.5 sm:p-4 text-sm leading-relaxed text-[var(--text-secondary)] whitespace-pre-wrap break-words outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)]"
-              style={{ background: 'var(--bg-input)' }}
-            >
-              {item.prompt}
+          <div key={`panel-${slideEpoch}`} className={`flex-1 flex flex-col min-h-0 overflow-hidden ${panelSlideClass}`}>
+            <div className="border-b border-[var(--border-color)] px-5 pt-4 pb-3 sm:px-6 sm:pt-5">
+              <h2 className="text-base font-semibold leading-snug text-[var(--text-primary)] sm:text-lg">
+                {item.title}
+              </h2>
             </div>
-            {copyFailed && (
-              <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-red-500" role="status">
-                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                剪贴板不可用，请聚焦上方提示词全文后手动选中文本复制。
-              </p>
-            )}
+
+            <div className="flex flex-wrap gap-2 border-b border-[var(--border-color)] px-5 py-2.5 sm:px-6">
+              <MetaBadge label="模型" value={item.model} accent />
+              <MetaBadge label="比例" value={item.aspectRatio} />
+              <MetaBadge label="画质" value={item.resolution} />
+            </div>
+
+            <div className="flex-1 flex flex-col min-h-0 px-5 py-3.5 sm:px-6 sm:py-4">
+              <span className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-2">
+                提示词
+              </span>
+              <div
+                data-lightbox-scroll
+                tabIndex={0}
+                aria-label="提示词全文，可滚动阅读并手动选择复制"
+                className="flex-1 min-h-0 rounded-lg overflow-y-auto p-3.5 sm:p-4 text-sm leading-relaxed text-[var(--text-secondary)] whitespace-pre-wrap break-words outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)]"
+                style={{ background: 'var(--bg-input)' }}
+              >
+                {item.prompt}
+              </div>
+              {copyFailed && (
+                <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-red-500" role="status">
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  剪贴板不可用，请聚焦上方提示词全文后手动选中文本复制。
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="border-t border-[var(--border-color)] px-5 py-3 sm:px-6">
