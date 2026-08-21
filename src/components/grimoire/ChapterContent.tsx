@@ -352,7 +352,7 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
                   onClick={() => onNavigate(prevItem.chapterId, prevItem.sectionId, prevItem.subSectionId)}
                   className="group flex min-w-0 max-w-[46%] cursor-pointer items-center gap-2 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--accent-primary)]"
                 >
-                  <ChevronLeft className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-x-0.5" />
+                  <ChevronLeft className="h-4 w-4 shrink-0 transition-transform duration-200 ease-[var(--motion-ease-out)] group-hover:-translate-x-0.5" />
                   <span className="truncate">{prevItem.title}</span>
                 </button>
               ) : <div />}
@@ -363,7 +363,7 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
                   className="group flex min-w-0 max-w-[46%] cursor-pointer items-center gap-2 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--accent-primary)]"
                 >
                   <span className="truncate">{nextItem.title}</span>
-                  <ChevronRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                  <ChevronRight className="h-4 w-4 shrink-0 transition-transform duration-200 ease-[var(--motion-ease-out)] group-hover:translate-x-0.5" />
                 </button>
               ) : <div />}
             </div>

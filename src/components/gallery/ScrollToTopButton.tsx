@@ -42,7 +42,7 @@ export function ScrollToTopButton({ scrollContainerRef, targetRef }: ScrollToTop
     <button
       type="button"
       onClick={handleClick}
-      className="scroll-top-btn-enter absolute bottom-6 right-[10px] z-40 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-[rgba(76,136,255,0.22)] bg-[rgba(76,136,255,0.1)] outline-none transition-all duration-300 ease-out focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]"
+      className="scroll-top-btn-enter interactive-float absolute bottom-6 right-[10px] z-40 flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-[rgba(76,136,255,0.22)] bg-[rgba(76,136,255,0.1)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]"
       style={{
         boxShadow: '0 0 16px rgba(76,136,255,0.12), 0 0 32px rgba(76,136,255,0.06)',
       }}

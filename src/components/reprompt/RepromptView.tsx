@@ -936,7 +936,7 @@ export function RepromptView() {
             <button
               type="button"
               onClick={() => scrollToBottom('smooth')}
-              className="absolute left-1/2 top-0 z-20 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-secondary)] shadow-lg shadow-black/10 transition-colors transition-transform duration-150 hover:-translate-y-[55%] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] active:-translate-y-[45%] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
+              className="interactive-float absolute left-1/2 top-0 z-20 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-secondary)] shadow-lg shadow-black/10 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
               aria-label="滚动到底部"
               title="滚动到底部"
             >

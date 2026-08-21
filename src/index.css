@@ -240,14 +240,102 @@
   border: 1px solid var(--border-color);
   background: var(--bg-card);
   cursor: pointer;
-  transition: all 0.25s ease;
-  animation: cardReveal 0.5s ease-out both;
+  transition:
+    border-color var(--motion-duration-hover) var(--motion-ease-out),
+    box-shadow var(--motion-duration-hover) var(--motion-ease-out),
+    transform var(--motion-duration-hover) var(--motion-ease-out);
+  animation: cardReveal 0.5s var(--motion-ease-out) backwards;
   min-height: 60px;
 }
-.hero-reveal-card:hover {
-  border-color: rgba(76,136,255,0.4);
-  box-shadow: 0 4px 16px rgba(76,136,255,0.1);
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .hero-reveal-card:hover {
+    border-color: rgba(76,136,255,0.4);
+    box-shadow: 0 4px 16px rgba(76,136,255,0.1);
+    transform: translateY(-2px);
+  }
+}
+.hero-reveal-card:active {
+  transform: translateY(0) scale(0.985);
+  transition-duration: var(--motion-duration-press);
+}
+
+/* Unified interactive scale & tactile press system */
+.interactive-cta {
+  transition:
+    transform var(--motion-duration-hover) var(--motion-ease-out),
+    box-shadow var(--motion-duration-hover) var(--motion-ease-out),
+    background-color var(--motion-duration-hover) var(--motion-ease-out),
+    opacity var(--motion-duration-hover) var(--motion-ease-out);
+}
+@media (hover: hover) {
+  .interactive-cta:hover {
+    transform: scale(1.025);
+  }
+}
+.interactive-cta:active {
+  transform: scale(0.975);
+  transition-duration: var(--motion-duration-press);
+}
+
+.interactive-wide-cta {
+  transition:
+    transform var(--motion-duration-hover) var(--motion-ease-out),
+    background-color var(--motion-duration-hover) var(--motion-ease-out),
+    color var(--motion-duration-hover) var(--motion-ease-out),
+    border-color var(--motion-duration-hover) var(--motion-ease-out),
+    opacity var(--motion-duration-hover) var(--motion-ease-out);
+}
+@media (hover: hover) {
+  .interactive-wide-cta:hover {
+    transform: scale(1.01);
+  }
+}
+.interactive-wide-cta:active {
+  transform: scale(0.985);
+  transition-duration: var(--motion-duration-press);
+}
+
+.interactive-float {
+  transition:
+    transform var(--motion-duration-hover) var(--motion-ease-out),
+    opacity var(--motion-duration-hover) var(--motion-ease-out),
+    background-color var(--motion-duration-hover) var(--motion-ease-out),
+    border-color var(--motion-duration-hover) var(--motion-ease-out),
+    color var(--motion-duration-hover) var(--motion-ease-out),
+    box-shadow var(--motion-duration-hover) var(--motion-ease-out);
+}
+@media (hover: hover) {
+  .interactive-float:hover {
+    transform: scale(1.05);
+  }
+}
+.interactive-float:active {
+  transform: scale(0.95);
+  transition-duration: var(--motion-duration-press);
+}
+
+.interactive-media {
+  transition: transform var(--motion-duration-hover) var(--motion-ease-out);
+}
+@media (hover: hover) {
+  .group:hover .interactive-media {
+    transform: scale(1.02);
+  }
+}
+.group:active .interactive-media {
+  transform: scale(1.005);
+  transition-duration: var(--motion-duration-press);
+}
+
+.interactive-pill {
+  transition:
+    transform var(--motion-duration-press) var(--motion-ease-out),
+    background-color var(--motion-duration-hover) var(--motion-ease-out),
+    color var(--motion-duration-hover) var(--motion-ease-out),
+    border-color var(--motion-duration-hover) var(--motion-ease-out);
+}
+.interactive-pill:active {
+  transform: scale(0.97);
 }
 
 /* Reprompt workspace transition */
@@ -446,11 +534,11 @@
 
 /* Scroll-to-top button entrance */
 @keyframes slideUpFade {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
 }
 .scroll-top-btn-enter {
-  animation: slideUpFade 0.25s ease-out forwards;
+  animation: slideUpFade 0.25s var(--motion-ease-out);
 }
 
 /* Hide browser native password reveal button */
@@ -551,8 +639,18 @@ code {
     animation: none !important;
   }
 
-  .hero-reveal-card:hover {
-    transform: none;
+  .hero-reveal-card:hover,
+  .hero-reveal-card:active,
+  .interactive-cta:hover,
+  .interactive-cta:active,
+  .interactive-wide-cta:hover,
+  .interactive-wide-cta:active,
+  .interactive-float:hover,
+  .interactive-float:active,
+  .interactive-pill:active,
+  .group:hover .interactive-media,
+  .group:active .interactive-media {
+    transform: none !important;
   }
 
   .reprompt-hero-exit,
@@ -581,8 +679,11 @@ code {
   }
 }
 
-/* ===== Kimi Style Theme Variables ===== */
+/* ===== Kimi Style Theme Variables & Motion Tokens ===== */
 :root {
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-duration-hover: 200ms;
+  --motion-duration-press: 120ms;
   --bg-main: #FFFFFF;
   --bg-sidebar: #F8F9FA;
   --bg-card: #FFFFFF;

@@ -692,7 +692,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
               type="button"
               onClick={handleCopy}
               aria-label={copied ? '提示词已复制' : copyFailed ? '复制提示词失败' : '复制提示词'}
-              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold cursor-pointer outline-none transition-[background,color,transform] duration-150 hover:scale-[1.01] active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)]"
+              className="interactive-wide-cta flex h-9 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)]"
               style={{
                 background: copied ? 'var(--accent-light)' : copyFailed ? 'rgba(239,68,68,0.08)' : 'var(--accent-primary)',
                 color: copied ? 'var(--accent-primary)' : copyFailed ? '#EF4444' : 'white',
@@ -747,7 +747,7 @@ function LightboxOverlayButton({
       onPointerLeave={() => onHoverChange?.(false)}
       aria-label={label}
       title={title}
-      className={`absolute z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/85 backdrop-blur-md outline-none transition-[opacity,background-color,color,transform] duration-200 hover:bg-black/55 hover:text-white motion-safe:hover:scale-105 motion-safe:active:scale-95 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:h-11 sm:w-11 ${positionClassName} ${
+      className={`interactive-float absolute z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/85 backdrop-blur-md outline-none hover:bg-black/55 hover:text-white focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:h-11 sm:w-11 ${positionClassName} ${
         visible
           ? `pointer-events-auto ${emphasized ? 'opacity-100' : 'opacity-65'}`
           : 'pointer-events-none opacity-0'

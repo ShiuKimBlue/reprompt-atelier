@@ -27,9 +27,8 @@ export function BulbToggle() {
         aria-checked={isOn}
         aria-label={isOn ? '切换到深色模式' : '切换到浅色模式'}
         className={`
-          relative w-9 h-9 rounded-xl border cursor-pointer
+          interactive-float relative w-9 h-9 rounded-xl border cursor-pointer
           flex items-center justify-center
-          transition-all duration-300 ease-out
           outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]
           ${flashing ? 'bulb-flash' : ''}
           ${isOn

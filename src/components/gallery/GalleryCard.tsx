@@ -53,7 +53,7 @@ export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
             src={item.imageUrl}
             alt={`${item.title}，模型 ${item.model}`}
             loading="lazy"
-            className="block w-full h-auto transition-transform duration-200 ease-out motion-safe:group-hover:scale-[1.02]"
+            className="interactive-media block w-full h-auto"
             style={cssAspectRatio ? { aspectRatio: cssAspectRatio } : undefined}
             onError={() => setImgError(true)}
           />

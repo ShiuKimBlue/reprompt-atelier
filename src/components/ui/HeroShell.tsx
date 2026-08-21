@@ -31,7 +31,7 @@ export function HeroCta({
 }) {
   const prefersReducedMotion = usePrefersReducedMotion()
   const className =
-    'inline-flex h-11 cursor-pointer items-center justify-center rounded-xl border-0 px-7 text-[15px] font-semibold tracking-[-0.01em] text-white outline-none transition-[transform,box-shadow] duration-200 hover:scale-[1.03] active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]'
+    'interactive-cta inline-flex h-11 cursor-pointer items-center justify-center rounded-xl border-0 px-7 text-[15px] font-semibold tracking-[-0.01em] text-white outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]'
   const style = {
     background: 'linear-gradient(135deg, #4C88FF 0%, #3A78F0 100%)',
     boxShadow: '0 4px 20px rgba(76,136,255,0.3)',
