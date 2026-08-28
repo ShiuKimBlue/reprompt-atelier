@@ -15,6 +15,7 @@ interface UIState {
   sidebarExpanded: boolean
   mobileSidebarOpen: boolean
   settingsLeaveGuard: (() => boolean) | null
+  settingsSwitchHandler: ((mode: SettingsMode) => void) | null
   setActiveTab: (tab: TabId) => void
   setWorkspaceMode: (mode: WorkspaceSelection) => void
   setSettingsMode: (mode: SettingsMode) => void
@@ -22,6 +23,7 @@ interface UIState {
   setGalleryViewMode: (mode: GalleryViewMode) => void
   requestGalleryHero: () => void
   setSettingsLeaveGuard: (guard: (() => boolean) | null) => void
+  setSettingsSwitchHandler: (handler: ((mode: SettingsMode) => void) | null) => void
   toggleSidebar: () => void
   setSidebarExpanded: (expanded: boolean) => void
   setMobileSidebarOpen: (open: boolean) => void
@@ -66,6 +68,7 @@ export const useUIStore = create<UIState>()(
       sidebarExpanded: true,
       mobileSidebarOpen: false,
       settingsLeaveGuard: null,
+      settingsSwitchHandler: null,
       setActiveTab: (tab) => set({ activeTab: tab }),
       setWorkspaceMode: (mode) => set({ activeWorkspaceMode: mode }),
       setSettingsMode: (mode) => set({ activeSettingsMode: mode }),
@@ -77,6 +80,7 @@ export const useUIStore = create<UIState>()(
         galleryHeroRequestId: state.galleryHeroRequestId + 1,
       })),
       setSettingsLeaveGuard: (guard) => set({ settingsLeaveGuard: guard }),
+      setSettingsSwitchHandler: (handler) => set({ settingsSwitchHandler: handler }),
       toggleSidebar: () => set((state) => ({ sidebarExpanded: !state.sidebarExpanded })),
       setSidebarExpanded: (expanded) => set({ sidebarExpanded: expanded }),
       setMobileSidebarOpen: (open) => set({ mobileSidebarOpen: open }),

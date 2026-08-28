@@ -172,6 +172,8 @@ export function RepromptView() {
   const [composerHeight, setComposerHeight] = useState(208)
   const [displayMode, setDisplayMode] = useState<WorkspaceMode | null>(activeWorkspaceMode)
   const [workspaceTransition, setWorkspaceTransition] = useState<RepromptTransition>('idle')
+  const [headerSwapKey, setHeaderSwapKey] = useState(0)
+  const [sessionSwapKey, setSessionSwapKey] = useState(0)
 
   const [currentStep, setCurrentStep] = useState<PipelineStep | null>(null)
   const [draftPrompt, setDraftPrompt] = useState('')
@@ -204,6 +206,7 @@ export function RepromptView() {
   const stepContentRefs = useRef<Record<PipelineStep, string>>({ analyzer: '', planner: '', synthesizer: '' })
   const stepReasoningRefs = useRef<Record<PipelineStep, string>>({ analyzer: '', planner: '', synthesizer: '' })
   const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const prevCommittedSessionIdRef = useRef<string | null>(currentSessionId)
   const isStickyBottomRef = useRef(true)
   const scrollToBottomRef = useRef<(behavior?: ScrollBehavior) => void>(() => {})
   const { prefersReducedMotion, scrollToPosition } = useSmoothScroll()
@@ -236,22 +239,46 @@ export function RepromptView() {
 
       if (!activeWorkspaceMode && displayMode && workspaceTransition === 'idle') {
         if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current)
+        prevCommittedSessionIdRef.current = currentSessionId
         setWorkspaceTransition('leaving')
         transitionTimerRef.current = setTimeout(() => {
           setDisplayMode(null)
+          setHeaderSwapKey(0)
+          setSessionSwapKey(0)
           setWorkspaceTransition('idle')
           transitionTimerRef.current = null
         }, prefersReducedMotion ? 1 : WORKSPACE_TRANSITION_MS)
         return
       }
 
-      if (activeWorkspaceMode && displayMode && activeWorkspaceMode !== displayMode && workspaceTransition === 'idle') {
-        setDisplayMode(activeWorkspaceMode)
+      if (activeWorkspaceMode && displayMode && workspaceTransition === 'idle') {
+        const modeChanged = activeWorkspaceMode !== displayMode
+        const sessionChanged = prevCommittedSessionIdRef.current !== currentSessionId
+        const isActiveSessionRun =
+          activeRunRef.current?.mode === activeWorkspaceMode &&
+          activeRunRef.current?.sessionId === currentSessionId
+        prevCommittedSessionIdRef.current = currentSessionId
+
+        if (modeChanged) {
+          setDisplayMode(activeWorkspaceMode)
+          if (!prefersReducedMotion) {
+            setHeaderSwapKey((k) => k + 1)
+            setSessionSwapKey((k) => k + 1)
+          }
+          return
+        }
+
+        if (sessionChanged && !isActiveSessionRun && !prefersReducedMotion) {
+          setSessionSwapKey((k) => k + 1)
+        }
+        return
       }
+
+      prevCommittedSessionIdRef.current = currentSessionId
     }, 0)
 
     return () => clearTimeout(syncTimer)
-  }, [activeWorkspaceMode, displayMode, prefersReducedMotion, workspaceTransition])
+  }, [activeWorkspaceMode, currentSessionId, displayMode, prefersReducedMotion, workspaceTransition])
 
   const handleSelectMode = useCallback((targetMode: WorkspaceMode) => {
     setWorkspaceMode(targetMode)
@@ -853,7 +880,14 @@ export function RepromptView() {
 
       <div className={`relative flex h-full flex-col overflow-hidden ${workspaceTransition === 'entering' ? 'reprompt-workspace-enter' : ''} ${workspaceTransition === 'leaving' ? 'reprompt-workspace-exit pointer-events-none' : ''}`}>
         <div className={`shrink-0 border-b border-[var(--border-color)] bg-[var(--bg-main)] p-2 ${workspaceTransition === 'entering' ? 'reprompt-workspace-header-enter' : ''} ${workspaceTransition === 'leaving' ? 'reprompt-workspace-header-exit pointer-events-none' : ''}`}>
-          <div className="mx-auto flex h-10 w-full max-w-3xl items-center gap-3 pl-12 pr-12 md:pl-4 md:pr-14 xl:px-4">
+          <div
+            key={`header-${headerSwapKey}`}
+            className={`mx-auto flex h-10 w-full max-w-3xl items-center gap-3 pl-12 pr-12 md:pl-4 md:pr-14 xl:px-4 ${
+              headerSwapKey > 0 && workspaceTransition === 'idle' && !prefersReducedMotion
+                ? 'reprompt-mode-header-swap'
+                : ''
+            }`}
+          >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-light)]">
               <Icon className="h-5 w-5 text-[var(--accent-primary)]" />
             </div>
@@ -866,7 +900,14 @@ export function RepromptView() {
 
         <div ref={contentScrollRef} onScroll={updateScrollToBottomVisibility} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-gutter-stable">
           <div
-            className={`mx-auto w-full max-w-3xl px-4 pt-6 sm:px-6 ${workspaceTransition === 'entering' ? 'reprompt-workspace-content-enter' : ''}`}
+            key={`content-${sessionSwapKey}`}
+            className={`mx-auto w-full max-w-3xl px-4 pt-6 sm:px-6 ${
+              workspaceTransition === 'entering'
+                ? 'reprompt-workspace-content-enter'
+                : sessionSwapKey > 0 && workspaceTransition === 'idle' && !prefersReducedMotion
+                  ? 'reprompt-session-swap'
+                  : ''
+            }`}
             style={{ paddingBottom: composerHeight + 24 }}
           >
             {error && (

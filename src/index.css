@@ -590,6 +590,34 @@
   animation: slideUpFade 0.25s var(--motion-ease-out);
 }
 
+/* Top-level tab, Reprompt session/mode swap & Gallery filter transitions */
+@keyframes moduleTabEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.module-tab-enter {
+  animation: moduleTabEnter 200ms var(--motion-ease-out);
+}
+.reprompt-mode-header-swap,
+.reprompt-session-swap {
+  animation: moduleTabEnter 200ms var(--motion-ease-out);
+}
+
+@keyframes galleryGridEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes galleryCardEnter {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.gallery-grid-enter {
+  animation: galleryGridEnter 220ms var(--motion-ease-out);
+}
+.gallery-card-enter {
+  animation: galleryCardEnter 240ms var(--motion-ease-out) backwards;
+}
+
 /* Hide browser native password reveal button */
 input[type="password"]::-ms-reveal,
 input[type="password"]::-webkit-password-reveal-button {
@@ -730,7 +758,12 @@ code {
   .lightbox-slide-out-prev,
   .lightbox-panel-next,
   .lightbox-panel-prev,
-  .scroll-top-btn-enter {
+  .scroll-top-btn-enter,
+  .module-tab-enter,
+  .reprompt-mode-header-swap,
+  .reprompt-session-swap,
+  .gallery-grid-enter,
+  .gallery-card-enter {
     animation: none !important;
   }
 }

@@ -1,6 +1,7 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Loader2, Menu } from 'lucide-react'
 import { useUIStore } from '@/stores/useUIStore'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { BulbToggle } from '@/components/ui/BulbToggle'
 import { Button } from '@/components/ui/button'
 
@@ -23,6 +24,12 @@ function ModuleFallback() {
 
 export function MainContent() {
   const { activeTab, setMobileSidebarOpen } = useUIStore()
+  const prefersReducedMotion = usePrefersReducedMotion()
+  const [renderedTab, setRenderedTab] = useState({ tab: activeTab, animate: false })
+
+  if (renderedTab.tab !== activeTab) {
+    setRenderedTab({ tab: activeTab, animate: true })
+  }
 
   return (
     <main className="relative min-w-0 flex-1 overflow-clip bg-[var(--bg-main)]">
@@ -38,11 +45,16 @@ export function MainContent() {
         <Menu className="h-5 w-5" />
       </Button>
       <BulbToggle />
-      {activeTab === 'reprompt' && <Suspense fallback={<ModuleFallback />}><RepromptView /></Suspense>}
-      {activeTab === 'gallery' && <Suspense fallback={<ModuleFallback />}><GalleryView /></Suspense>}
-      {activeTab === 'grimoire' && <Suspense fallback={<ModuleFallback />}><GrimoireView /></Suspense>}
-      {activeTab === 'settings' && <Suspense fallback={<ModuleFallback />}><SettingsView /></Suspense>}
-      {activeTab === 'github' && <Suspense fallback={<ModuleFallback />}><GitHubView /></Suspense>}
+      <div
+        key={activeTab}
+        className={`h-full w-full ${renderedTab.animate && !prefersReducedMotion ? 'module-tab-enter' : ''}`}
+      >
+        {activeTab === 'reprompt' && <Suspense fallback={<ModuleFallback />}><RepromptView /></Suspense>}
+        {activeTab === 'gallery' && <Suspense fallback={<ModuleFallback />}><GalleryView /></Suspense>}
+        {activeTab === 'grimoire' && <Suspense fallback={<ModuleFallback />}><GrimoireView /></Suspense>}
+        {activeTab === 'settings' && <Suspense fallback={<ModuleFallback />}><SettingsView /></Suspense>}
+        {activeTab === 'github' && <Suspense fallback={<ModuleFallback />}><GitHubView /></Suspense>}
+      </div>
     </main>
   )
 }

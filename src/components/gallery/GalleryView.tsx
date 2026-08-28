@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useMemo, useEffect } from 'react'
+import { useState, useCallback, useRef, useMemo, useEffect, useLayoutEffect } from 'react'
 import Masonry from 'react-masonry-css'
 import { Palette } from 'lucide-react'
 import { GalleryCard } from './GalleryCard'
@@ -34,6 +34,17 @@ interface LightboxState {
   rect: DOMRect
 }
 
+interface PillIndicatorBox {
+  ready: boolean
+  left: number
+  top: number
+  width: number
+  height: number
+  animated: boolean
+}
+
+const ALL_MODELS_KEY = '__all__'
+
 export function GalleryView() {
   const [lightbox, setLightbox] = useState<LightboxState | null>(null)
   const {
@@ -43,10 +54,31 @@ export function GalleryView() {
     setGallerySelectedModel: setSelectedModel,
     setGalleryViewMode,
   } = useUIStore()
+  const [filterView, setFilterView] = useState<{ model: string | null; animate: boolean }>({
+    model: selectedModel,
+    animate: false,
+  })
+  const [pillIndicator, setPillIndicator] = useState<PillIndicatorBox>({
+    ready: false,
+    left: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    animated: false,
+  })
   const contentRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const pillInnerRef = useRef<HTMLDivElement>(null)
+  const pillButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+  const hasMeasuredPillRef = useRef(false)
+  const isFirstViewSyncRef = useRef(true)
+  const prevSelectedModelRef = useRef(selectedModel)
   const skipNextContentRestoreRef = useRef(false)
-  const { scrollToPosition, scrollElementIntoView } = useSmoothScroll()
+  const { prefersReducedMotion, scrollToPosition, scrollElementIntoView } = useSmoothScroll()
+
+  if (filterView.model !== selectedModel) {
+    setFilterView({ model: selectedModel, animate: true })
+  }
 
   const shuffledData = useMemo(() => stableShuffledData, [])
 
@@ -65,9 +97,50 @@ export function GalleryView() {
       : shuffledData
   }, [selectedModel, shuffledData])
 
+  const activePillKey = selectedModel ?? ALL_MODELS_KEY
+
+  const syncPillIndicator = useCallback((animated: boolean) => {
+    const btn = pillButtonRefs.current[activePillKey]
+    if (!btn) return
+    setPillIndicator({
+      ready: true,
+      left: btn.offsetLeft,
+      top: btn.offsetTop,
+      width: btn.offsetWidth,
+      height: btn.offsetHeight,
+      animated,
+    })
+  }, [activePillKey])
+
+  useLayoutEffect(() => {
+    const animated = hasMeasuredPillRef.current && !prefersReducedMotion
+    hasMeasuredPillRef.current = true
+    syncPillIndicator(animated)
+    if (animated) {
+      pillButtonRefs.current[activePillKey]?.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'nearest',
+        block: 'nearest',
+      })
+    }
+  }, [activePillKey, models.length, prefersReducedMotion, syncPillIndicator])
+
+  useEffect(() => {
+    const el = pillInnerRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => syncPillIndicator(false))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [syncPillIndicator])
+
   useEffect(() => {
     const container = scrollContainerRef.current
     if (!container) return
+
+    const wasFirstSync = isFirstViewSyncRef.current
+    const modelChanged = prevSelectedModelRef.current !== selectedModel
+    isFirstViewSyncRef.current = false
+    prevSelectedModelRef.current = selectedModel
 
     if (galleryViewMode === 'hero') {
       container.scrollTo({ top: 0, behavior: 'auto' })
@@ -79,10 +152,20 @@ export function GalleryView() {
       return
     }
 
+    if (!wasFirstSync && modelChanged && contentRef.current) {
+      const distanceFromContentTop = Math.abs(
+        contentRef.current.getBoundingClientRect().top - container.getBoundingClientRect().top,
+      )
+      if (distanceFromContentTop > 4) {
+        scrollElementIntoView(contentRef.current, { behavior: 'smooth', block: 'start' })
+      }
+      return
+    }
+
     requestAnimationFrame(() => {
       contentRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' })
     })
-  }, [galleryViewMode, selectedModel])
+  }, [galleryViewMode, selectedModel, scrollElementIntoView])
 
   useEffect(() => {
     if (galleryHeroRequestId === 0) return
@@ -123,40 +206,67 @@ export function GalleryView() {
               </div>
               <h1 className="shrink-0 text-sm font-semibold text-[var(--text-primary)] sm:text-xl">咒术画廊</h1>
               {/* Model filter pills */}
-              <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto sm:ml-2 sm:gap-2">
-                <ModelPill
-                  label="全部"
-                  active={selectedModel === null}
-                  onClick={() => setSelectedModel(null)}
-                />
-                {models.map(model => (
+              <div className="no-scrollbar min-w-0 flex-1 overflow-x-auto sm:ml-2">
+                <div ref={pillInnerRef} className="relative flex w-max items-center gap-1.5 sm:gap-2">
+                  {pillIndicator.ready && (
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute left-0 top-0 z-0 rounded-lg border border-[var(--accent-primary)] bg-[var(--accent-primary)] ${
+                        pillIndicator.animated && !prefersReducedMotion
+                          ? 'transition-[transform,width] duration-200 ease-[var(--motion-ease-out)]'
+                          : ''
+                      }`}
+                      style={{
+                        width: pillIndicator.width,
+                        height: pillIndicator.height,
+                        transform: `translate3d(${pillIndicator.left}px, ${pillIndicator.top}px, 0)`,
+                      }}
+                    />
+                  )}
                   <ModelPill
-                    key={model}
-                    label={model}
-                    active={selectedModel === model}
-                    onClick={() => setSelectedModel(model)}
+                    ref={(el) => { pillButtonRefs.current[ALL_MODELS_KEY] = el }}
+                    label="全部"
+                    active={selectedModel === null}
+                    indicatorReady={pillIndicator.ready}
+                    onClick={() => setSelectedModel(null)}
                   />
-                ))}
+                  {models.map(model => (
+                    <ModelPill
+                      key={model}
+                      ref={(el) => { pillButtonRefs.current[model] = el }}
+                      label={model}
+                      active={selectedModel === model}
+                      indicatorReady={pillIndicator.ready}
+                      onClick={() => setSelectedModel(model)}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
           </div>
 
           {/* Grid area */}
           <div className="flex-1 p-4 sm:p-6">
-            <Masonry
-              breakpointCols={BREAKPOINTS}
-              className="flex gap-4"
-              columnClassName="bg-clip-padding"
+            <div
+              key={selectedModel ?? ALL_MODELS_KEY}
+              className={filterView.animate && !prefersReducedMotion ? 'gallery-grid-enter' : ''}
             >
-              {items.map((item) => (
-                <div
-                  key={item.id}
-                  className="mb-4"
-                >
-                  <GalleryCard item={item} onClick={handleCardClick} />
-                </div>
-              ))}
-            </Masonry>
+              <Masonry
+                breakpointCols={BREAKPOINTS}
+                className="flex gap-4"
+                columnClassName="bg-clip-padding"
+              >
+                {items.map((item, index) => (
+                  <div
+                    key={item.id}
+                    className={`mb-4 ${filterView.animate && !prefersReducedMotion && index < 8 ? 'gallery-card-enter' : ''}`}
+                    style={filterView.animate && !prefersReducedMotion && index < 8 ? { animationDelay: `${index * 16}ms` } : undefined}
+                  >
+                    <GalleryCard item={item} onClick={handleCardClick} />
+                  </div>
+                ))}
+              </Masonry>
+            </div>
           </div>
 
           {/* Lightbox */}
@@ -178,20 +288,40 @@ export function GalleryView() {
   )
 }
 
-function ModelPill({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
+import { forwardRef } from 'react'
+
+function ModelPillRaw(
+  {
+    label,
+    active,
+    indicatorReady,
+    onClick,
+  }: {
+    label: string
+    active: boolean
+    indicatorReady: boolean
+    onClick: () => void
+  },
+  ref: React.ForwardedRef<HTMLButtonElement>,
+) {
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className="interactive-pill shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]"
+      className="interactive-pill relative z-10 shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]"
       style={{
-        background: active ? 'var(--accent-primary)' : 'var(--bg-input)',
+        background: active ? (indicatorReady ? 'transparent' : 'var(--accent-primary)') : 'var(--bg-input)',
         color: active ? '#fff' : 'var(--text-secondary)',
-        border: active ? '1px solid var(--accent-primary)' : '1px solid var(--border-color)',
+        border: active
+          ? `1px solid ${indicatorReady ? 'transparent' : 'var(--accent-primary)'}`
+          : '1px solid var(--border-color)',
       }}
     >
       {label}
     </button>
   )
 }
+
+const ModelPill = forwardRef(ModelPillRaw)

@@ -91,12 +91,18 @@ function ModeSubmenu({
                 tabIndex={open ? 0 : -1}
                 onClick={() => onModeClick(item.mode)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-lg py-0 pl-2 pr-2 text-sm transition-colors ${
+                className={`relative flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-lg py-0 pl-2 pr-2 text-sm transition-[background-color,color,transform] duration-200 ease-[var(--motion-ease-out)] active:scale-[0.985] ${
                   active
                     ? 'bg-[var(--accent-light)] font-medium text-[var(--accent-primary)]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
                 }`}
               >
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-0 top-1/2 h-3.5 w-[2.5px] -translate-y-1/2 rounded-r-full bg-[var(--accent-primary)] transition-[transform,opacity] duration-200 ease-[var(--motion-ease-out)] ${
+                    active ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0'
+                  }`}
+                />
                 <ModeIcon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[var(--accent-primary)]' : item.color}`} />
                 <span className="truncate">{item.label}</span>
               </button>
@@ -252,10 +258,19 @@ export function Sidebar() {
   }
 
   const handleSettingsModeClick = (mode: SettingsMode) => {
-    const { settingsLeaveGuard } = useUIStore.getState()
+    const { activeTab: currentTab, settingsSwitchHandler, settingsLeaveGuard } = useUIStore.getState()
+    if (currentTab === 'settings') {
+      if (settingsSwitchHandler) {
+        settingsSwitchHandler(mode)
+      } else {
+        setSettingsMode(mode)
+      }
+      closeMobileDrawer()
+      return
+    }
     if (settingsLeaveGuard && !settingsLeaveGuard()) return
-    setActiveTab('settings')
     setSettingsMode(mode)
+    setActiveTab('settings')
     closeMobileDrawer()
   }
 
@@ -334,7 +349,7 @@ export function Sidebar() {
                 type="button"
                 onClick={() => handleTabClick(tab.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative flex h-10 w-full cursor-pointer items-center rounded-lg transition-colors ${
+                className={`relative flex h-10 w-full cursor-pointer items-center rounded-lg transition-[background-color,color,transform] duration-200 ease-[var(--motion-ease-out)] active:scale-[0.985] ${
                   primaryIsStrong
                     ? 'bg-[var(--accent-light)] font-medium text-[var(--accent-primary)]'
                     : isActive
@@ -342,6 +357,12 @@ export function Sidebar() {
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
                 }`}
               >
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-[var(--accent-primary)] transition-[transform,opacity] duration-200 ease-[var(--motion-ease-out)] ${
+                    primaryIsStrong ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0'
+                  }`}
+                />
                 <span className="absolute left-2.5 top-1/2 -translate-y-1/2">
                   <Icon className="h-5 w-5" />
                 </span>

@@ -139,7 +139,7 @@ function createEmptyModelConfig(): ModelConfig {
 
 export function SettingsView() {
   const settings = useSettingsStore()
-  const { activeSettingsMode, setSettingsMode, setSettingsLeaveGuard } = useUIStore()
+  const { activeSettingsMode, setSettingsMode, setSettingsLeaveGuard, setSettingsSwitchHandler } = useUIStore()
   const prefersReducedMotion = usePrefersReducedMotion()
   const [showApiKeys, setShowApiKeys] = useState<Record<string, boolean>>({})
   const [apiSaved, setApiSaved] = useState(false)
@@ -149,6 +149,10 @@ export function SettingsView() {
   /** Signed visual offset while rubberbanding at page edge (px) */
   const [edgePull, setEdgePull] = useState(0)
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
+  const switchExitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const switchUnlockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const switchRevisionRef = useRef(0)
+  const pendingTargetModeRef = useRef<SettingsMode | null>(null)
   const pageRef = useRef<HTMLDivElement | null>(null)
   const wheelLockRef = useRef(false)
   const overscrollRef = useRef<OverscrollState>({ direction: null, amount: 0, lastAt: 0 })
@@ -164,6 +168,8 @@ export function SettingsView() {
     return () => {
       timers.forEach(clearTimeout)
       if (idleSnapRef.current) clearTimeout(idleSnapRef.current)
+      if (switchExitTimerRef.current) clearTimeout(switchExitTimerRef.current)
+      if (switchUnlockTimerRef.current) clearTimeout(switchUnlockTimerRef.current)
     }
   }, [])
 
@@ -368,7 +374,18 @@ export function SettingsView() {
   }, [clearIdleSnap])
 
   const switchMode = useCallback((nextMode: SettingsMode, dir: ModeTransitionDir = 'fade') => {
-    if (nextMode === activeModeRef.current) return
+    const currentEffective = pendingTargetModeRef.current ?? activeModeRef.current
+    if (nextMode === currentEffective) return
+    const rev = ++switchRevisionRef.current
+    pendingTargetModeRef.current = nextMode
+    if (switchExitTimerRef.current) {
+      clearTimeout(switchExitTimerRef.current)
+      switchExitTimerRef.current = null
+    }
+    if (switchUnlockTimerRef.current) {
+      clearTimeout(switchUnlockTimerRef.current)
+      switchUnlockTimerRef.current = null
+    }
     clearIdleSnap()
     resetOverscrollState(overscrollRef.current)
     setEdgePull(0)
@@ -379,7 +396,10 @@ export function SettingsView() {
     const exitMs = prefersReducedMotionRef.current ? 1 : MODE_EXIT_MS
     const enterMs = prefersReducedMotionRef.current ? 1 : MODE_ENTER_MS
 
-    timersRef.current.push(setTimeout(() => {
+    switchExitTimerRef.current = setTimeout(() => {
+      switchExitTimerRef.current = null
+      if (switchRevisionRef.current !== rev) return
+      pendingTargetModeRef.current = null
       setSettingsMode(nextMode)
       pageRef.current?.scrollTo({ top: 0 })
       setExpandedPanel(defaultPromptPanelForMode(nextMode))
@@ -389,15 +409,31 @@ export function SettingsView() {
       // Paint start pose, then release to idle so CSS can settle into place
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
+          if (switchRevisionRef.current !== rev) return
           setTransitionPhase('idle')
           setTransitionDir('fade')
         })
       })
-      timersRef.current.push(setTimeout(() => {
+      switchUnlockTimerRef.current = setTimeout(() => {
+        switchUnlockTimerRef.current = null
+        if (switchRevisionRef.current !== rev) return
         wheelLockRef.current = false
-      }, Math.max(OVERSCROLL_LOCK_MS, exitMs + enterMs + 80)))
-    }, exitMs))
+      }, Math.max(OVERSCROLL_LOCK_MS, exitMs + enterMs + 80))
+    }, exitMs)
   }, [clearIdleSnap, setExpandedModelPanel, setExpandedPanel, setSettingsMode])
+
+  useEffect(() => {
+    setSettingsSwitchHandler((nextMode) => {
+      const current = pendingTargetModeRef.current ?? activeModeRef.current
+      if (nextMode === current) return
+      const currentIdx = MODE_ORDER.indexOf(current)
+      const nextIdx = MODE_ORDER.indexOf(nextMode)
+      const dir: ModeTransitionDir =
+        nextIdx > currentIdx ? 'next' : nextIdx < currentIdx ? 'prev' : 'fade'
+      switchMode(nextMode, dir)
+    })
+    return () => setSettingsSwitchHandler(null)
+  }, [setSettingsSwitchHandler, switchMode])
 
   const tryCommitOverscroll = useCallback((direction: OverscrollDirection) => {
     const idx = modeIndexRef.current
