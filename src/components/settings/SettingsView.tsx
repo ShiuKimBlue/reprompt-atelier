@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { Slider as SliderPrimitive } from '@base-ui/react/slider'
 import { Separator } from '@/components/ui/separator'
+import { DisclosurePanel } from '@/components/ui/DisclosurePanel'
 import {
   Check,
   Eye,
@@ -1403,7 +1404,7 @@ function ModelConfigPanel({
         />
       </button>
 
-      {expanded && (
+      <DisclosurePanel open={expanded}>
         <div className="px-4 pb-4 space-y-3">
           <ModelConfigFields
             value={value}
@@ -1427,7 +1428,7 @@ function ModelConfigPanel({
             <ConnectionTestButton config={value} size="sm" />
           </div>
         </div>
-      )}
+      </DisclosurePanel>
     </div>
   )
 }
@@ -1486,7 +1487,7 @@ function PromptPanel({
         />
       </button>
 
-      {expanded && (
+      <DisclosurePanel open={expanded}>
         <div className="px-4 pb-4 space-y-3">
           <Textarea
             value={value}
@@ -1504,7 +1505,7 @@ function PromptPanel({
             填入默认文本
           </Button>
         </div>
-      )}
+      </DisclosurePanel>
     </div>
   )
 }

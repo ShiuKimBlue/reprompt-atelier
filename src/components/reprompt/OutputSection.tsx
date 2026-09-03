@@ -25,7 +25,7 @@ export function OutputSection({
   const showPrompt = optimizedPrompt.length > 0 || isPromptStreaming
 
   return (
-    <AssistantOutputFrame>
+    <AssistantOutputFrame className={isStreaming ? 'message-item-enter' : ''}>
       <ExternalReasoningBlock
         content={analysis}
         enabled={isThinkingModel}

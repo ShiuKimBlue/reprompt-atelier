@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Brain, ChevronDown, Loader2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { DisclosurePanel } from '@/components/ui/DisclosurePanel'
 
 interface ReasoningPanelProps {
   content: string
@@ -43,15 +44,15 @@ export function ReasoningPanel({
       >
         {streaming ? <Loader2 className="h-4 w-4 animate-spin text-[var(--text-secondary)]" /> : <Icon className="h-4 w-4 text-[var(--text-muted)]" />}
         <span>{label}</span>
-        <ChevronDown className={`ml-auto h-4 w-4 text-[var(--text-muted)] transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`ml-auto h-4 w-4 text-[var(--text-muted)] transition-transform duration-200 ease-[var(--motion-ease-out)] ${isExpanded ? 'rotate-180' : ''}`} />
       </button>
-      {isExpanded && (
+      <DisclosurePanel open={isExpanded}>
         <div className="border-t border-[var(--border-color)] px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words text-[var(--text-secondary)]">
           <span className={streaming && content.length > 0 ? 'streaming-cursor' : ''}>
             {content.trimStart() || '正在思考...'}
           </span>
         </div>
-      )}
+      </DisclosurePanel>
     </div>
   )
 }

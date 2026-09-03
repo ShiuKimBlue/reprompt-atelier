@@ -618,6 +618,42 @@
   animation: galleryCardEnter 240ms var(--motion-ease-out) backwards;
 }
 
+/* Shared disclosure expand/collapse & lightweight micro-enter transitions */
+.disclosure-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 240ms var(--motion-ease-out),
+    opacity 180ms var(--motion-ease-out);
+}
+.disclosure-panel-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+@keyframes microChipEnter {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes popoverMenuEnter {
+  from { opacity: 0; transform: scale(0.96) translateY(-4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes messageItemEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.micro-chip-enter {
+  animation: microChipEnter 180ms var(--motion-ease-out);
+}
+.popover-menu-enter {
+  animation: popoverMenuEnter 150ms var(--motion-ease-out);
+}
+.message-item-enter {
+  animation: messageItemEnter 180ms var(--motion-ease-out);
+}
+
 /* Hide browser native password reveal button */
 input[type="password"]::-ms-reveal,
 input[type="password"]::-webkit-password-reveal-button {
@@ -763,7 +799,10 @@ code {
   .reprompt-mode-header-swap,
   .reprompt-session-swap,
   .gallery-grid-enter,
-  .gallery-card-enter {
+  .gallery-card-enter,
+  .micro-chip-enter,
+  .popover-menu-enter,
+  .message-item-enter {
     animation: none !important;
   }
 }

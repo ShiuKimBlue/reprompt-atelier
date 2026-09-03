@@ -205,7 +205,7 @@ export function ChapterNav({
             />
           </div>
           {query.trim() && (
-            <div className="max-h-72 overflow-y-auto rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-sm">
+            <div className="popover-menu-enter origin-top max-h-72 overflow-y-auto rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-sm">
               {searchResults.length > 0 ? searchResults.map((item) => (
                 <button
                   key={`${item.chapterId}-${item.sectionId ?? 'chapter'}-${item.subSectionId ?? 'root'}`}

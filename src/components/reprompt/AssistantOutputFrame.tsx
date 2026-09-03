@@ -3,11 +3,12 @@ import { Bot } from 'lucide-react'
 
 interface AssistantOutputFrameProps {
   children: ReactNode
+  className?: string
 }
 
-export function AssistantOutputFrame({ children }: AssistantOutputFrameProps) {
+export function AssistantOutputFrame({ children, className = '' }: AssistantOutputFrameProps) {
   return (
-    <div className="flex gap-3">
+    <div className={`flex gap-3 ${className}`}>
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-light)] text-[var(--accent-primary)]">
         <Bot className="h-4 w-4" />
       </div>

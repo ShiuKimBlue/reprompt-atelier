@@ -21,6 +21,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
+import { DisclosurePanel } from '@/components/ui/DisclosurePanel'
 import { Input } from '@/components/ui/input'
 import {
   Dialog,
@@ -305,14 +306,13 @@ export function Sidebar() {
 
   return (
     <>
-      {mobileSidebarOpen && (
-        <button
-          type="button"
-          className="fixed inset-0 z-[60] bg-black/35 supports-[backdrop-filter]:backdrop-blur-sm md:hidden"
-          onClick={closeMobileDrawer}
-          aria-label="关闭导航"
-        />
-      )}
+      <div
+        aria-hidden={!drawerIsVisible}
+        onClick={drawerIsVisible ? closeMobileDrawer : undefined}
+        className={`fixed inset-0 z-[60] bg-black/35 supports-[backdrop-filter]:backdrop-blur-sm transition-opacity duration-300 ease-out md:hidden ${
+          drawerIsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      />
       <aside
         ref={drawerRef}
         aria-hidden={!drawerIsInteractive}
@@ -431,7 +431,7 @@ export function Sidebar() {
               </span>
             </button>
 
-            {historyExpanded && (isDesktopExpanded || mobileSidebarOpen) && (
+            <DisclosurePanel open={historyExpanded && (isDesktopExpanded || mobileSidebarOpen)}>
               <div id="workspace-history-list" className="max-h-[40vh] space-y-1 pt-1 overflow-y-auto pb-2">
                 {sessions.map((session) => {
                   const meta = getWorkspaceMeta(session.mode)
@@ -473,7 +473,7 @@ export function Sidebar() {
                         <MoreHorizontal className="h-4 w-4" />
                       </button>
                       {menuOpen && (
-                        <div ref={sessionMenuRef} role="menu" className="absolute right-1 top-[calc(100%-2px)] z-10 w-32 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-1 shadow-lg">
+                        <div ref={sessionMenuRef} role="menu" className="popover-menu-enter origin-top-right absolute right-1 top-[calc(100%-2px)] z-10 w-32 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-1 shadow-lg">
                           <button
                             type="button"
                             role="menuitem"
@@ -501,7 +501,7 @@ export function Sidebar() {
                   )
                 })}
               </div>
-            )}
+            </DisclosurePanel>
           </div>
         )}
       </aside>

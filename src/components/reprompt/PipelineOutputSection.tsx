@@ -55,7 +55,7 @@ export function PipelineOutputSection({
   )
 
   return (
-    <AssistantOutputFrame>
+    <AssistantOutputFrame className={isStreaming ? 'message-item-enter' : ''}>
       <PipelineArtifactBlock
         pipeline={pipeline}
         currentStep={currentStep}

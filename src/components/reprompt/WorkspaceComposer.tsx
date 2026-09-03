@@ -247,7 +247,7 @@ export function WorkspaceComposer({
       {images.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {images.map((image) => (
-            <div key={image.id} className="group relative h-16 w-16 overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)]">
+            <div key={image.id} className="micro-chip-enter group relative h-16 w-16 overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)]">
               <img src={image.dataUrl} alt={image.name} className="h-full w-full object-cover" />
               <button
                 type="button"
@@ -267,7 +267,7 @@ export function WorkspaceComposer({
           {textAttachments.map((attachment) => (
             <div
               key={attachment.id}
-              className="group flex min-w-0 max-w-[260px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-xs shadow-sm"
+              className="micro-chip-enter group flex min-w-0 max-w-[260px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-xs shadow-sm"
               title={`${attachment.name}${attachment.truncated ? ` · 本次使用 ${attachment.includedCharCount} / ${attachment.originalCharCount} 字符` : ''}`}
             >
               <FileText className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
@@ -393,7 +393,7 @@ export function WorkspaceComposer({
 
       {helperText && <p className="text-xs text-[var(--text-muted)]">{helperText}</p>}
       {allowTextAttachments && <p className="text-xs text-[var(--text-muted)]">文本附件正文只用于本次生成，不会保存到历史记录。</p>}
-      {attachmentError && <p className="text-xs text-red-500">{attachmentError}</p>}
+      {attachmentError && <p key={attachmentError} className="micro-chip-enter text-xs text-red-500">{attachmentError}</p>}
     </div>
   )
 }

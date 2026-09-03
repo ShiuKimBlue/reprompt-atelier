@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Flame, ListTodo, Scissors, Scroll, Search } from 'lucide-react'
 import { MarkdownRenderer } from '@/components/grimoire/MarkdownRenderer'
+import { DisclosurePanel } from '@/components/ui/DisclosurePanel'
 import { ReasoningPanel } from './ReasoningPanel'
 import type { PipelineStep, PipelineStepStatus, WorkspacePipelineArtifact } from '@/types'
 
@@ -150,13 +151,13 @@ export function PipelineArtifactBlock({
                 >
                   <ContentIcon className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
                   <span>{meta.contentLabel}</span>
-                  <ChevronDown className={`ml-auto h-4 w-4 text-[var(--text-muted)] transition-transform ${contentExpanded[step] ? 'rotate-180' : ''}`} />
+                  <ChevronDown className={`ml-auto h-4 w-4 text-[var(--text-muted)] transition-transform duration-200 ease-[var(--motion-ease-out)] ${contentExpanded[step] ? 'rotate-180' : ''}`} />
                 </button>
-                {contentExpanded[step] && (
+                <DisclosurePanel open={contentExpanded[step]}>
                   <div className="border-t border-[var(--border-color)] px-3 py-2 text-sm leading-relaxed text-[var(--text-primary)] [&_*:first-child]:mt-0 [&_*:last-child]:mb-0 [&_p]:my-0">
                     <MarkdownRenderer content={content} />
                   </div>
-                )}
+                </DisclosurePanel>
               </div>
             )}
           </div>

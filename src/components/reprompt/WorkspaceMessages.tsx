@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { FileText, Image as ImageIcon, User } from 'lucide-react'
 import { MarkdownRenderer } from '@/components/grimoire/MarkdownRenderer'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { PromptResultActions } from './PromptResultActions'
 import { AssistantOutputFrame } from './AssistantOutputFrame'
 import { ExternalReasoningBlock } from './ExternalReasoningBlock'
@@ -65,11 +67,13 @@ function MessageTextAttachments({ message }: { message: WorkspaceMessage }) {
 
 function MessageCard({
   message,
+  entering = false,
   latestAssistantId,
   onRetryLatest,
   retrying,
 }: {
   message: WorkspaceMessage
+  entering?: boolean
   latestAssistantId?: string
   onRetryLatest?: () => void
   retrying?: boolean
@@ -108,7 +112,7 @@ function MessageCard({
   }
 
   return (
-    <div className="flex gap-3 justify-end">
+    <div className={`flex gap-3 justify-end ${entering ? 'message-item-enter' : ''}`}>
       <div className="max-w-[86%] min-w-0">
         <div className="rounded-2xl border border-[var(--accent-primary)]/15 bg-[var(--accent-light)] px-4 py-3 leading-relaxed break-words">
           <MessageImages message={message} />
@@ -127,6 +131,23 @@ function MessageCard({
 
 
 export function WorkspaceMessages({ messages, latestAssistantId, onRetryLatest, retrying }: WorkspaceMessagesProps) {
+  const prefersReducedMotion = usePrefersReducedMotion()
+  const [seenIds, setSeenIds] = useState<Set<string>>(() => new Set(messages.map((message) => message.id)))
+  const [enteringUserIds, setEnteringUserIds] = useState<Set<string>>(() => new Set())
+
+  const unseen = messages.filter((message) => !seenIds.has(message.id))
+  if (unseen.length > 0) {
+    const nextSeen = new Set(seenIds)
+    const nextEntering = new Set(enteringUserIds)
+    const isSingleNewUserAppend = unseen.length === 1 && unseen[0]?.role === 'user'
+    for (const message of unseen) {
+      nextSeen.add(message.id)
+      if (isSingleNewUserAppend) nextEntering.add(message.id)
+    }
+    setSeenIds(nextSeen)
+    setEnteringUserIds(nextEntering)
+  }
+
   if (messages.length === 0) return null
 
   return (
@@ -135,6 +156,7 @@ export function WorkspaceMessages({ messages, latestAssistantId, onRetryLatest, 
         <MessageCard
           key={message.id}
           message={message}
+          entering={!prefersReducedMotion && enteringUserIds.has(message.id)}
           latestAssistantId={latestAssistantId}
           onRetryLatest={onRetryLatest}
           retrying={retrying}
