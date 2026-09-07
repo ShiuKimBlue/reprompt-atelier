@@ -300,7 +300,7 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
     <div className="flex-1 flex flex-col overflow-hidden min-w-0">
       <CatalogBar onOpenNav={onOpenNav} title={activePageTitle} />
       <div className="flex-1 flex overflow-hidden min-w-0">
-      <div ref={contentRef as React.RefObject<HTMLDivElement>} className="flex-1 overflow-y-auto scrollbar-gutter-stable px-4 py-6 sm:px-6 sm:py-10 md:px-8 md:py-12 lg:pr-14 xl:pr-8">
+      <div ref={contentRef as React.RefObject<HTMLDivElement>} className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-gutter-stable px-4 py-6 sm:px-6 sm:py-10 md:px-8 md:py-12 lg:pr-14 xl:pr-8">
         <div className="max-w-3xl mx-auto min-w-0">
           {/* Breadcrumb */}
           <nav className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-[var(--text-muted)] mb-6">
@@ -406,7 +406,7 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
         </div>
       </div>
 
-      {content && <TableOfContents key={loadedFileId ?? 'empty'} contentRef={contentRef} content={content} />}
+      <TableOfContents contentRef={contentRef} content={content} loading={loading} />
       </div>
     </div>
   )
