@@ -117,7 +117,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   )
   const [imgError, setImgError] = useState(false)
   const [retryToken, setRetryToken] = useState(0)
-  const [edgeReveal, setEdgeReveal] = useState<'left' | 'right' | null>(null)
+  const [edgeNavActive, setEdgeNavActive] = useState(false)
   const [hoveredControl, setHoveredControl] = useState<'close' | 'prev' | 'next' | null>(null)
   const [slideEpoch, setSlideEpoch] = useState(0)
   const [switchDirection, setSwitchDirection] = useState<'prev' | 'next' | null>(null)
@@ -342,7 +342,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
       setIncomingAnimating(false)
       setSwitchDirection(null)
       setOutgoingSlide(null)
-      setEdgeReveal(null)
+      setEdgeNavActive(false)
       setHoveredControl(null)
       setClipShell(false)
 
@@ -534,6 +534,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   const chromeOpen = phase === 'open'
   const overlayOpen = phase === 'open'
   const showSequenceNav = Boolean(hasMultiple && onSelectItem)
+  const navArrowsVisible = showSequenceNav && chromeOpen && (edgeNavActive || hoveredControl !== null)
 
   const containerMorphTransition =
     !prefersReducedMotion && phase === 'open' && hasSwitched
@@ -558,18 +559,13 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     if (!showSequenceNav || phase !== 'open' || e.pointerType !== 'mouse') return
     const target = e.target as HTMLElement | null
     if (target?.closest('[data-lightbox-scroll]')) {
-      setEdgeReveal((prev) => (prev === null ? prev : null))
+      setEdgeNavActive((prev) => (prev ? false : prev))
       return
     }
     const vw = window.innerWidth
     const threshold = Math.min(EDGE_REVEAL_PX, vw * 0.16)
-    const nextEdge: 'left' | 'right' | null =
-      e.clientX <= threshold
-        ? 'left'
-        : e.clientX >= vw - threshold
-          ? 'right'
-          : null
-    setEdgeReveal((prev) => (prev === nextEdge ? prev : nextEdge))
+    const inEdgeZone = e.clientX <= threshold || e.clientX >= vw - threshold
+    setEdgeNavActive((prev) => (prev === inEdgeZone ? prev : inEdgeZone))
   }
 
   const content = (
@@ -589,7 +585,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
       }}
       onPointerMove={handleOverlayPointerMove}
       onPointerLeave={() => {
-        setEdgeReveal(null)
+        setEdgeNavActive(false)
         setHoveredControl(null)
       }}
       onClick={(e) => {
@@ -616,10 +612,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
             label="上一张作品"
             title="上一张 (←)"
             positionClassName="left-3 top-1/2 -translate-y-1/2 sm:left-5"
-            visible={
-              chromeOpen &&
-              (edgeReveal === 'left' || hoveredControl === 'close' || hoveredControl === 'prev')
-            }
+            visible={navArrowsVisible}
             emphasized={hoveredControl === 'prev'}
             onClick={() => switchToItem(prevItem, 'prev')}
             onHoverChange={(hovered) =>
@@ -632,10 +625,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
             label="下一张作品"
             title="下一张 (→)"
             positionClassName="right-3 top-1/2 -translate-y-1/2 sm:right-5"
-            visible={
-              chromeOpen &&
-              (edgeReveal === 'right' || hoveredControl === 'close' || hoveredControl === 'next')
-            }
+            visible={navArrowsVisible}
             emphasized={hoveredControl === 'next'}
             onClick={() => switchToItem(nextItem, 'next')}
             onHoverChange={(hovered) =>
