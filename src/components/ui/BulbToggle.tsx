@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import { Lightbulb } from 'lucide-react'
 
@@ -6,15 +6,30 @@ export function BulbToggle() {
   const { darkMode, toggleDarkMode } = useSettingsStore()
   const [flashing, setFlashing] = useState(false)
   const [rippling, setRippling] = useState(false)
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const rippleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => () => {
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current)
+    if (rippleTimerRef.current) clearTimeout(rippleTimerRef.current)
+  }, [])
 
   const handleToggle = useCallback(() => {
     toggleDarkMode()
 
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current)
     setFlashing(true)
-    setTimeout(() => setFlashing(false), 500)
+    flashTimerRef.current = setTimeout(() => {
+      flashTimerRef.current = null
+      setFlashing(false)
+    }, 500)
 
+    if (rippleTimerRef.current) clearTimeout(rippleTimerRef.current)
     setRippling(true)
-    setTimeout(() => setRippling(false), 600)
+    rippleTimerRef.current = setTimeout(() => {
+      rippleTimerRef.current = null
+      setRippling(false)
+    }, 600)
   }, [toggleDarkMode])
 
   const isOn = !darkMode
@@ -25,7 +40,7 @@ export function BulbToggle() {
         onClick={handleToggle}
         role="switch"
         aria-checked={isOn}
-        aria-label={isOn ? '切换到深色模式' : '切换到浅色模式'}
+        aria-label="浅色模式"
         className={`
           interactive-float relative w-9 h-9 rounded-xl border cursor-pointer
           flex items-center justify-center

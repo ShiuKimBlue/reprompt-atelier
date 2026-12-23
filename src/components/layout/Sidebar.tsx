@@ -31,6 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { getFocusableElements } from '@/lib/focusable'
 import { useUIStore } from '@/stores/useUIStore'
 import { useRepromptStore } from '@/stores/useRepromptStore'
 import { useGrimoireStore } from '@/stores/useGrimoireStore'
@@ -170,7 +171,10 @@ export function Sidebar() {
     triggerRef.current = previouslyFocused
     document.body.style.overflow = 'hidden'
 
-    const focusDrawer = () => drawerRef.current?.querySelector<HTMLElement>('button:not([disabled]), [href], input:not([disabled])')?.focus()
+    const focusDrawer = () => {
+      if (!drawerRef.current) return
+      getFocusableElements(drawerRef.current)[0]?.focus()
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         if (dialogOpenRef.current) return
@@ -179,8 +183,7 @@ export function Sidebar() {
         return
       }
       if (event.key !== 'Tab' || dialogOpenRef.current || !drawerRef.current) return
-      const focusable = Array.from(drawerRef.current.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'))
-        .filter((element) => !element.hasAttribute('aria-hidden'))
+      const focusable = getFocusableElements(drawerRef.current)
       if (focusable.length === 0) return
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
@@ -219,7 +222,11 @@ export function Sidebar() {
     }
     window.addEventListener('pointerdown', closeMenuOnPointerDown)
     window.addEventListener('keydown', closeMenuOnEscape)
+    const frame = window.requestAnimationFrame(() => {
+      sessionMenuRef.current?.scrollIntoView({ block: 'nearest' })
+    })
     return () => {
+      window.cancelAnimationFrame(frame)
       window.removeEventListener('pointerdown', closeMenuOnPointerDown)
       window.removeEventListener('keydown', closeMenuOnEscape)
     }
@@ -433,10 +440,11 @@ export function Sidebar() {
 
             <DisclosurePanel open={historyExpanded && (isDesktopExpanded || mobileSidebarOpen)}>
               <div id="workspace-history-list" className="max-h-[40vh] space-y-1 pt-1 overflow-y-auto pb-2">
-                {sessions.map((session) => {
+                {sessions.map((session, index) => {
                   const meta = getWorkspaceMeta(session.mode)
                   const ModeIcon = meta.icon
                   const menuOpen = openSessionMenuId === session.id
+                  const flipMenuUp = index >= 2 && index === sessions.length - 1
                   return (
                     <div key={session.id} className="group relative flex min-w-0 items-center">
                       <button
@@ -473,7 +481,15 @@ export function Sidebar() {
                         <MoreHorizontal className="h-4 w-4" />
                       </button>
                       {menuOpen && (
-                        <div ref={sessionMenuRef} role="menu" className="popover-menu-enter origin-top-right absolute right-1 top-[calc(100%-2px)] z-10 w-32 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-1 shadow-lg">
+                        <div
+                          ref={sessionMenuRef}
+                          role="menu"
+                          className={`popover-menu-enter absolute right-1 z-10 w-32 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-1 shadow-lg ${
+                            flipMenuUp
+                              ? 'origin-bottom-right bottom-[calc(100%-2px)]'
+                              : 'origin-top-right top-[calc(100%-2px)]'
+                          }`}
+                        >
                           <button
                             type="button"
                             role="menuitem"

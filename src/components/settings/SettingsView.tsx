@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect, useId } from 'react'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import { useUIStore } from '@/stores/useUIStore'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
@@ -76,7 +76,15 @@ function normalizeModelConfig(config: ModelConfig): ModelConfig | null {
 }
 
 function modelEquals(formValue: ModelConfig, savedValue: ModelConfig | null): boolean {
-  return JSON.stringify(normalizeModelConfig(formValue)) === JSON.stringify(savedValue)
+  const normalized = normalizeModelConfig(formValue)
+  if (normalized === null || savedValue === null) return normalized === savedValue
+  return (
+    normalized.baseUrl === savedValue.baseUrl &&
+    normalized.apiKey === savedValue.apiKey &&
+    normalized.model === savedValue.model &&
+    normalized.temperature === savedValue.temperature &&
+    normalized.showReasoning === savedValue.showReasoning
+  )
 }
 
 /** Raw wheel/touch accumulation needed to commit a mode change */
@@ -149,7 +157,7 @@ export function SettingsView() {
   const [transitionDir, setTransitionDir] = useState<ModeTransitionDir>('fade')
   /** Signed visual offset while rubberbanding at page edge (px) */
   const [edgePull, setEdgePull] = useState(0)
-  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
+  const savedTimersRef = useRef<{ api?: ReturnType<typeof setTimeout>; prompts?: ReturnType<typeof setTimeout> }>({})
   const switchExitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const switchUnlockTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const switchRevisionRef = useRef(0)
@@ -165,9 +173,10 @@ export function SettingsView() {
   const prefersReducedMotionRef = useRef(prefersReducedMotion)
 
   useEffect(() => {
-    const timers = timersRef.current
+    const savedTimers = savedTimersRef.current
     return () => {
-      timers.forEach(clearTimeout)
+      if (savedTimers.api) clearTimeout(savedTimers.api)
+      if (savedTimers.prompts) clearTimeout(savedTimers.prompts)
       if (idleSnapRef.current) clearTimeout(idleSnapRef.current)
       if (switchExitTimerRef.current) clearTimeout(switchExitTimerRef.current)
       if (switchUnlockTimerRef.current) clearTimeout(switchUnlockTimerRef.current)
@@ -266,9 +275,13 @@ export function SettingsView() {
     }
   })()
 
-  const flashSaved = useCallback((setter: (saved: boolean) => void) => {
+  const flashSaved = useCallback((key: 'api' | 'prompts', setter: (saved: boolean) => void) => {
+    if (savedTimersRef.current[key]) clearTimeout(savedTimersRef.current[key])
     setter(true)
-    timersRef.current.push(setTimeout(() => setter(false), 2000))
+    savedTimersRef.current[key] = setTimeout(() => {
+      savedTimersRef.current[key] = undefined
+      setter(false)
+    }, 2000)
   }, [])
 
   const toggleApiKeyVisibility = useCallback((id: string) => {
@@ -295,7 +308,7 @@ export function SettingsView() {
         image2PromptModel: normalizeModelConfig(form.image2PromptModel),
       })
     }
-    flashSaved(setApiSaved)
+    flashSaved('api', setApiSaved)
   }, [activeSettingsMode, flashSaved, form, settings])
 
   const handleApiReset = useCallback(() => {
@@ -332,7 +345,7 @@ export function SettingsView() {
     } else {
       settings.updateSettings({ image2PromptPrompt: form.image2PromptPrompt })
     }
-    flashSaved(setPromptsSaved)
+    flashSaved('prompts', setPromptsSaved)
   }, [activeSettingsMode, flashSaved, form, settings])
 
   const handlePromptsReset = useCallback(() => {
@@ -531,6 +544,7 @@ export function SettingsView() {
 
     const onWheel = (event: WheelEvent) => {
       if (wheelLockRef.current) return
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
       if (hasInnerScrollRoom(event.target, event.deltaY)) return
 
       const atTop = el.scrollTop <= 0
@@ -736,12 +750,14 @@ export function SettingsView() {
                 ? '配置主大脑；深度优化未单独设置角色模型时默认使用此配置'
                 : '配置当前模式使用的模型 API'}
             />
-            {activeSettingsMode === 'quick' && renderQuickBrain({
-              form,
-              updateField,
-              showApiKey: Boolean(showApiKeys.quick),
-              onToggleApiKey: () => toggleApiKeyVisibility('quick'),
-            })}
+            {activeSettingsMode === 'quick' && (
+              <QuickBrainFields
+                form={form}
+                updateField={updateField}
+                showApiKey={Boolean(showApiKeys.quick)}
+                onToggleApiKey={() => toggleApiKeyVisibility('quick')}
+              />
+            )}
             {activeSettingsMode === 'deep' && renderDeepBrains({
               form,
               updateField,
@@ -832,7 +848,7 @@ export function SettingsView() {
               {modeIndex > 0
                 ? pullProgress > 0.2 && edgePull > 0
                   ? '松手回弹 · 再拉一点切到上一页'
-                  : '到顶后继续上拉切到上一页'
+                  : '到顶后继续下拉切到上一页'
                 : '已经是第一页'}
             </span>
             <span>·</span>
@@ -840,7 +856,7 @@ export function SettingsView() {
               {modeIndex < MODE_ORDER.length - 1
                 ? pullProgress > 0.2 && edgePull < 0
                   ? '松手回弹 · 再拉一点切到下一页'
-                  : '到底后继续下拉切到下一页'
+                  : '到底后继续上拉切到下一页'
                 : '已经是最后一页'}
             </span>
           </div>
@@ -871,7 +887,7 @@ interface SettingsForm {
 
 type UpdateField = <K extends keyof SettingsForm>(key: K, value: SettingsForm[K]) => void
 
-function renderQuickBrain({
+function QuickBrainFields({
   form,
   updateField,
   showApiKey,
@@ -882,26 +898,34 @@ function renderQuickBrain({
   showApiKey: boolean
   onToggleApiKey: () => void
 }) {
+  const idPrefix = useId()
+  const baseUrlId = `${idPrefix}-base-url`
+  const apiKeyId = `${idPrefix}-api-key`
+  const modelId = `${idPrefix}-model`
+
   return (
     <div className="space-y-3">
-      <FieldRow label="Base URL">
+      <FieldRow label="Base URL" htmlFor={baseUrlId}>
         <Input
+          id={baseUrlId}
           value={form.baseUrl}
           onChange={(e) => updateField('baseUrl', e.target.value)}
           placeholder="填写 API 地址"
           className="bg-[var(--bg-input)] border-[var(--border-color)]"
         />
       </FieldRow>
-      <FieldRow label="API Key">
+      <FieldRow label="API Key" htmlFor={apiKeyId}>
         <ApiKeyInput
+          id={apiKeyId}
           value={form.apiKey}
           visible={showApiKey}
           onChange={(apiKey) => updateField('apiKey', apiKey)}
           onToggleVisible={onToggleApiKey}
         />
       </FieldRow>
-      <FieldRow label="Model">
+      <FieldRow label="Model" htmlFor={modelId}>
         <Input
+          id={modelId}
           value={form.model}
           onChange={(e) => updateField('model', e.target.value)}
           placeholder="填写模型名称"
@@ -1081,21 +1105,23 @@ function SectionHeader({
   )
 }
 
-function FieldRow({ label, children }: { label: string; children: React.ReactNode }) {
+function FieldRow({ label, htmlFor, labelId, children }: { label: string; htmlFor?: string; labelId?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-sm text-[var(--text-secondary)]">{label}</Label>
+      <Label id={labelId} htmlFor={htmlFor} className="text-sm text-[var(--text-secondary)]">{label}</Label>
       {children}
     </div>
   )
 }
 
 function TemperatureField({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  const labelId = useId()
   return (
-    <FieldRow label="Temperature">
+    <FieldRow label="Temperature" labelId={labelId}>
       <div className="flex items-center gap-3">
         <SliderPrimitive.Root
           className="flex-1"
+          aria-labelledby={labelId}
           value={value}
           onValueChange={(nextValue) => {
             const temperature = Array.isArray(nextValue) ? nextValue[0] : nextValue
@@ -1150,10 +1176,21 @@ function ConnectionTestButton({ config, mode = 'text', size = 'md' }: { config: 
   }, [])
 
   useEffect(() => {
+    let cancelled = false
     runRevisionRef.current += 1
     controllerRef.current?.abort()
     controllerRef.current = null
     clearAutoReset()
+    queueMicrotask(() => {
+      if (cancelled) return
+      setTestStatus('idle')
+      setTestLatency(undefined)
+      setTestError(undefined)
+      setTestedFingerprint(null)
+    })
+    return () => {
+      cancelled = true
+    }
   }, [clearAutoReset, fingerprint, mode])
 
   useEffect(() => () => {
@@ -1263,11 +1300,13 @@ function SettingsActions({
 }
 
 function ApiKeyInput({
+  id,
   value,
   visible,
   onChange,
   onToggleVisible,
 }: {
+  id?: string
   value: string
   visible: boolean
   onChange: (value: string) => void
@@ -1276,6 +1315,7 @@ function ApiKeyInput({
   return (
     <div className="relative">
       <Input
+        id={id}
         type={visible ? 'text' : 'password'}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -1309,26 +1349,34 @@ function ModelConfigFields({
   modelHint?: string
   modelPlaceholder?: string
 }) {
+  const idPrefix = useId()
+  const baseUrlId = `${idPrefix}-base-url`
+  const apiKeyId = `${idPrefix}-api-key`
+  const modelId = `${idPrefix}-model`
+
   return (
     <div className="space-y-3">
-      <FieldRow label="Base URL">
+      <FieldRow label="Base URL" htmlFor={baseUrlId}>
         <Input
+          id={baseUrlId}
           value={value.baseUrl}
           onChange={(e) => onChange({ ...value, baseUrl: e.target.value })}
           placeholder="填写 API 地址"
           className="bg-[var(--bg-input)] border-[var(--border-color)]"
         />
       </FieldRow>
-      <FieldRow label="API Key">
+      <FieldRow label="API Key" htmlFor={apiKeyId}>
         <ApiKeyInput
+          id={apiKeyId}
           value={value.apiKey}
           visible={showApiKey}
           onChange={(apiKey) => onChange({ ...value, apiKey })}
           onToggleVisible={onToggleApiKey}
         />
       </FieldRow>
-      <FieldRow label="Model">
+      <FieldRow label="Model" htmlFor={modelId}>
         <Input
+          id={modelId}
           value={value.model}
           onChange={(e) => onChange({ ...value, model: e.target.value })}
           placeholder={modelPlaceholder}
