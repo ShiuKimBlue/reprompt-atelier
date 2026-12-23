@@ -25,7 +25,6 @@ interface UIState {
   setSettingsLeaveGuard: (guard: (() => boolean) | null) => void
   setSettingsSwitchHandler: (handler: ((mode: SettingsMode) => void) | null) => void
   toggleSidebar: () => void
-  setSidebarExpanded: (expanded: boolean) => void
   setMobileSidebarOpen: (open: boolean) => void
 }
 
@@ -82,7 +81,6 @@ export const useUIStore = create<UIState>()(
       setSettingsLeaveGuard: (guard) => set({ settingsLeaveGuard: guard }),
       setSettingsSwitchHandler: (handler) => set({ settingsSwitchHandler: handler }),
       toggleSidebar: () => set((state) => ({ sidebarExpanded: !state.sidebarExpanded })),
-      setSidebarExpanded: (expanded) => set({ sidebarExpanded: expanded }),
       setMobileSidebarOpen: (open) => set({ mobileSidebarOpen: open }),
     }),
     {

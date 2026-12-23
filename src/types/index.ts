@@ -106,14 +106,7 @@ export interface GrimoireSection {
   id: string
   title: string
   order: number
-  content?: string
   children?: GrimoireSection[]
-}
-
-export interface OpenSourceCredit {
-  name: string
-  url: string
-  description: string
 }
 
 export interface ModelConfig {
@@ -130,7 +123,6 @@ export interface AppSettings {
   model: string
   temperature: number
   darkMode: boolean
-  githubUrl: string
   showReasoning: boolean
   analyzerPrompt: string
   plannerPrompt: string

@@ -5,11 +5,9 @@ import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 interface PromptResultActionsProps {
   content: string
   onRetry?: () => void
-  align?: 'left' | 'right'
-  className?: string
 }
 
-export function PromptResultActions({ content, onRetry, align = 'left', className = '' }: PromptResultActionsProps) {
+export function PromptResultActions({ content, onRetry }: PromptResultActionsProps) {
   const { status, copy } = useCopyToClipboard()
 
   if (!content && !onRetry) return null
@@ -18,7 +16,7 @@ export function PromptResultActions({ content, onRetry, align = 'left', classNam
   const failed = status === 'failed'
 
   return (
-    <div className={`mt-2 flex gap-1.5 ${align === 'right' ? 'justify-end' : 'justify-start'} ${className}`}>
+    <div className="mt-2 flex justify-start gap-1.5">
       {content && (
         <Button
           variant="ghost"

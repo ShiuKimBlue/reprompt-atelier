@@ -8,9 +8,6 @@
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
-    --color-kimi-blue: #4C88FF;
-    --color-kimi-blue-hover: #3A78F0;
-    --color-kimi-blue-light: #EBF2FF;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -47,7 +44,6 @@
     --radius-lg: var(--radius);
     --radius-xl: calc(var(--radius) * 1.4);
     --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
@@ -84,6 +80,23 @@
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.708 0 0);
+    /* Kimi Style Theme Variables & Motion Tokens */
+    --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --motion-duration-hover: 200ms;
+    --motion-duration-press: 120ms;
+    --bg-main: #FFFFFF;
+    --bg-sidebar: #F8F9FA;
+    --bg-card: #FFFFFF;
+    --bg-input: #F5F5F5;
+    --bg-hover: #F0F2F5;
+    --bg-code: #F5F7FA;
+    --text-primary: #1A1A1A;
+    --text-secondary: #5C5C5C;
+    --text-muted: #707070;
+    --accent-primary: #4C88FF;
+    --accent-hover: #3A78F0;
+    --accent-light: #EBF2FF;
+    --border-color: #E5E7EB;
 }
 
 [data-theme='dark'] {
@@ -118,6 +131,19 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+    --bg-main: #121212;
+    --bg-sidebar: #1A1A1A;
+    --bg-card: #1E1E1E;
+    --bg-input: #2A2A2A;
+    --bg-hover: #2D2D2D;
+    --bg-code: #1E1E2E;
+    --text-primary: #E0E0E0;
+    --text-secondary: #B0B0B0;
+    --text-muted: #949494;
+    --accent-primary: #4C88FF;
+    --accent-hover: #6AA0FF;
+    --accent-light: #1A2B4D;
+    --border-color: #333333;
 }
 
 @layer base {
@@ -180,31 +206,8 @@
   100% { opacity: 0; transform: translateY(-8px); }
 }
 
-/* Carousel — full 15s keyframe version (for CSS-only approach, not currently used) */
-@keyframes fadeSlide {
-  0%, 12% { opacity: 1; transform: translateY(0); }
-  16% { opacity: 0; transform: translateY(-8px); }
-  20% { opacity: 0; transform: translateY(8px); }
-  24%, 36% { opacity: 1; transform: translateY(0); }
-  40% { opacity: 0; transform: translateY(-8px); }
-  44% { opacity: 0; transform: translateY(8px); }
-  48%, 60% { opacity: 1; transform: translateY(0); }
-  64% { opacity: 0; transform: translateY(-8px); }
-  68% { opacity: 0; transform: translateY(8px); }
-  72%, 84% { opacity: 1; transform: translateY(0); }
-  88% { opacity: 0; transform: translateY(-8px); }
-  92% { opacity: 0; transform: translateY(8px); }
-  96%, 100% { opacity: 1; transform: translateY(0); }
-}
-
 /* CTA button hover glow */
 @keyframes ctaGlow {
-  0%, 100% { box-shadow: 0 4px 20px rgba(76,136,255,0.3); }
-  50% { box-shadow: 0 6px 30px rgba(76,136,255,0.45); }
-}
-
-/* Grimoire CTA button blue glow */
-@keyframes grimoireGlow {
   0%, 100% { box-shadow: 0 4px 20px rgba(76,136,255,0.3); }
   50% { box-shadow: 0 6px 30px rgba(76,136,255,0.45); }
 }
@@ -707,11 +710,6 @@ pre > code {
   line-height: 1.6;
 }
 
-/* Scrollbar — stable gutter prevents layout shift between pages */
-.h-full.overflow-y-auto {
-  scrollbar-gutter: stable;
-}
-
 /* Hide scrollbar utility for horizontal pill strips */
 .no-scrollbar {
   -ms-overflow-style: none;
@@ -841,40 +839,4 @@ pre > code {
   .message-item-enter {
     animation: none !important;
   }
-}
-
-/* ===== Kimi Style Theme Variables & Motion Tokens ===== */
-:root {
-  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --motion-duration-hover: 200ms;
-  --motion-duration-press: 120ms;
-  --bg-main: #FFFFFF;
-  --bg-sidebar: #F8F9FA;
-  --bg-card: #FFFFFF;
-  --bg-input: #F5F5F5;
-  --bg-hover: #F0F2F5;
-  --bg-code: #F5F7FA;
-  --text-primary: #1A1A1A;
-  --text-secondary: #5C5C5C;
-  --text-muted: #707070;
-  --accent-primary: #4C88FF;
-  --accent-hover: #3A78F0;
-  --accent-light: #EBF2FF;
-  --border-color: #E5E7EB;
-}
-
-[data-theme='dark'] {
-  --bg-main: #121212;
-  --bg-sidebar: #1A1A1A;
-  --bg-card: #1E1E1E;
-  --bg-input: #2A2A2A;
-  --bg-hover: #2D2D2D;
-  --bg-code: #1E1E2E;
-  --text-primary: #E0E0E0;
-  --text-secondary: #B0B0B0;
-  --text-muted: #949494;
-  --accent-primary: #4C88FF;
-  --accent-hover: #6AA0FF;
-  --accent-light: #1A2B4D;
-  --border-color: #333333;
 }

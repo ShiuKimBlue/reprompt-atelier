@@ -238,7 +238,7 @@ async function streamAgentText(
 }
 
 
-export interface PipelineCallbacks {
+interface PipelineCallbacks {
   onStepStart: (step: PipelineStep) => void
   onStepContent: (step: PipelineStep, text: string) => void
   onStepReasoning?: (step: PipelineStep, text: string) => void
@@ -247,19 +247,19 @@ export interface PipelineCallbacks {
   onError: (step: PipelineStep, error: Error) => void
 }
 
-export interface PipelineResult {
+interface PipelineResult {
   draftPrompt: string
   critiqueReport: string
   finalPrompt: string
 }
 
-export interface CustomPrompts {
+interface CustomPrompts {
   analyzer: string
   planner: string
   synthesizer: string
 }
 
-export interface PerAgentModels {
+interface PerAgentModels {
   analyzer?: ModelConfig | null
   planner?: ModelConfig | null
   synthesizer?: ModelConfig | null
@@ -415,54 +415,21 @@ export async function runPipelineStream(
   })
 }
 
-// --- Quick Optimize (single-agent) ---
+// --- Conversational workspace agents ---
 
-export interface QuickOptimizeCallbacks {
+interface QuickOptimizeCallbacks {
   onContent: (text: string) => void
   onReasoning?: (text: string) => void
   onDone: (result: QuickOptimizeResult) => void
   onError: (error: Error) => void
 }
 
-export interface QuickOptimizeResult {
+interface QuickOptimizeResult {
   thinking: string
   optimizedPrompt: string
 }
 
-export async function runQuickOptimizeStream(
-  baseUrl: string,
-  apiKey: string,
-  model: string,
-  temperature: number,
-  userPrompt: string,
-  callbacks: QuickOptimizeCallbacks,
-  signal?: AbortSignal,
-  systemPrompt?: string
-): Promise<void> {
-  const agent = createAgent({
-    model: createChatModel(createMainConfig(baseUrl, apiKey, model, temperature)),
-    tools: [],
-    systemPrompt: systemPrompt ?? QUICK_OPTIMIZE_SYSTEM_PROMPT,
-  })
-
-  try {
-    const optimizedPrompt = await streamAgentText(
-      agent,
-      [{ role: 'user', content: userPrompt }],
-      { onContent: callbacks.onContent, onReasoning: callbacks.onReasoning },
-      signal,
-      15
-    )
-    callbacks.onDone({ thinking: '', optimizedPrompt })
-  } catch (err) {
-    if (isAbortError(err)) return
-    callbacks.onError(err instanceof Error ? err : new Error(String(err)))
-  }
-}
-
-// --- Conversational workspace agents ---
-
-export interface ConversationalAgentCallbacks {
+interface ConversationalAgentCallbacks {
   onContent: (text: string) => void
   onReasoning?: (text: string) => void
   onDone: (content: string) => void

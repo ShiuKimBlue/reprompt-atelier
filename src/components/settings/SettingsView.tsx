@@ -109,7 +109,6 @@ interface OverscrollState {
   direction: OverscrollDirection | null
   /** Unsigned raw effort before rubberband */
   amount: number
-  lastAt: number
 }
 
 function defaultPromptPanelForMode(mode: SettingsMode): PromptPanelId {
@@ -126,7 +125,6 @@ function defaultModelPanelForMode(mode: SettingsMode): ModelPanelId | null {
 function resetOverscrollState(state: OverscrollState) {
   state.direction = null
   state.amount = 0
-  state.lastAt = 0
 }
 
 /** Apple-style progressive resistance past an edge */
@@ -164,7 +162,7 @@ export function SettingsView() {
   const pendingTargetModeRef = useRef<SettingsMode | null>(null)
   const pageRef = useRef<HTMLDivElement | null>(null)
   const wheelLockRef = useRef(false)
-  const overscrollRef = useRef<OverscrollState>({ direction: null, amount: 0, lastAt: 0 })
+  const overscrollRef = useRef<OverscrollState>({ direction: null, amount: 0 })
   const idleSnapRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const touchStartYRef = useRef<number | null>(null)
   const touchAtBoundaryRef = useRef<OverscrollDirection | null>(null)
@@ -492,7 +490,6 @@ export function SettingsView() {
     } else {
       overscroll.amount = Math.max(0, overscroll.amount - Math.abs(deltaY) * 1.2)
     }
-    overscroll.lastAt = Date.now()
 
     if (prefersReducedMotionRef.current) {
       // No live pull; commit only after enough effort
@@ -714,8 +711,7 @@ export function SettingsView() {
                   type="button"
                   onClick={() => {
                     if (mode === activeSettingsMode) return
-                    const dir: ModeTransitionDir =
-                      index > modeIndex ? 'next' : index < modeIndex ? 'prev' : 'fade'
+                    const dir: ModeTransitionDir = index > modeIndex ? 'next' : 'prev'
                     switchMode(mode, dir)
                   }}
                   aria-label={`切换到${MODE_META[mode].title}`}
@@ -1339,14 +1335,12 @@ function ModelConfigFields({
   onChange,
   showApiKey,
   onToggleApiKey,
-  modelHint,
   modelPlaceholder = '填写模型名称',
 }: {
   value: ModelConfig
   onChange: (value: ModelConfig) => void
   showApiKey: boolean
   onToggleApiKey: () => void
-  modelHint?: string
   modelPlaceholder?: string
 }) {
   const idPrefix = useId()
@@ -1382,7 +1376,6 @@ function ModelConfigFields({
           placeholder={modelPlaceholder}
           className="bg-[var(--bg-input)] border-[var(--border-color)]"
         />
-        {modelHint && <p className="text-xs text-[var(--text-muted)]">{modelHint}</p>}
       </FieldRow>
       <TemperatureField value={value.temperature} onChange={(temperature) => onChange({ ...value, temperature })} />
       <ReasoningSwitch checked={value.showReasoning} onChange={(showReasoning) => onChange({ ...value, showReasoning })} />
@@ -1402,8 +1395,6 @@ function ModelConfigPanel({
   onChange,
   onClear,
   onToggleApiKey,
-  modelHint,
-  modelPlaceholder = '填写模型名称',
 }: {
   icon: typeof Search
   label: string
@@ -1416,8 +1407,6 @@ function ModelConfigPanel({
   onChange: (value: ModelConfig) => void
   onClear: () => void
   onToggleApiKey: () => void
-  modelHint?: string
-  modelPlaceholder?: string
 }) {
   const status = getModelConfigStatus(value)
   const statusLabel = status === 'complete'
@@ -1459,8 +1448,6 @@ function ModelConfigPanel({
             onChange={onChange}
             showApiKey={showApiKey}
             onToggleApiKey={onToggleApiKey}
-            modelHint={modelHint}
-            modelPlaceholder={modelPlaceholder}
           />
           <div className="flex items-center justify-end gap-2">
             <Button
@@ -1492,7 +1479,6 @@ function PromptPanel({
   onToggle,
   onChange,
   onReset,
-  borderless,
 }: {
   icon: typeof Search
   label: string
@@ -1504,13 +1490,12 @@ function PromptPanel({
   onToggle: () => void
   onChange: (value: string) => void
   onReset: () => void
-  borderless?: boolean
 }) {
   const isCustom = value !== defaultValue
   const isUnsaved = value !== savedValue
 
   return (
-    <div className={borderless ? '' : 'border border-[var(--border-color)] rounded-lg overflow-hidden'}>
+    <div className="border border-[var(--border-color)] rounded-lg overflow-hidden">
       <button
         type="button"
         onClick={onToggle}

@@ -7,10 +7,8 @@ interface OutputSectionProps {
   analysis: string
   optimizedPrompt: string
   isStreaming?: boolean
-  isStopped?: boolean
   isThinkingModel?: boolean
   isPromptStreaming?: boolean
-  onStopStreaming?: () => void
   onRetry?: () => void
 }
 

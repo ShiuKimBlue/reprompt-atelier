@@ -12,18 +12,12 @@ interface RepromptState {
   currentRecordId: string | null
   sessions: WorkspaceSession[]
   currentSessionId: string | null
-  addRecord: (record: RepromptRecord) => void
-  updateRecord: (id: string, updates: Partial<RepromptRecord>) => void
-  deleteRecord: (id: string) => void
-  setCurrentRecord: (id: string | null) => void
-  getCurrentRecord: () => RepromptRecord | undefined
   createSession: (mode: WorkspaceMode, title: string, model: string, messages?: WorkspaceMessage[]) => WorkspaceSession
   updateSession: (id: string, updates: Partial<WorkspaceSession>) => void
   renameSession: (id: string, title: string) => void
   appendMessage: (sessionId: string, message: WorkspaceMessage) => void
   deleteSession: (id: string) => void
   setCurrentSession: (id: string | null) => void
-  getCurrentSession: () => WorkspaceSession | undefined
 }
 
 interface LegacyRepromptState extends Partial<Omit<RepromptState, 'sessions'>> {
@@ -32,11 +26,7 @@ interface LegacyRepromptState extends Partial<Omit<RepromptState, 'sessions'>> {
 }
 
 function recordToSession(record: RepromptRecord): WorkspaceSession {
-  const mode: WorkspaceMode = record.mode === 'quick'
-    ? 'quick'
-    : record.mode === 'deep' || record.pipelineVersion === 'v2'
-    ? 'deep'
-    : 'deep'
+  const mode: WorkspaceMode = record.mode === 'quick' ? 'quick' : 'deep'
 
   const assistantContent = mode === 'deep'
     ? record.finalPrompt || record.optimizedPrompt
@@ -101,38 +91,11 @@ function migrateRepromptState(state: unknown): Pick<RepromptState, 'records' | '
 
 export const useRepromptStore = create<RepromptState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       records: [],
       currentRecordId: null,
       sessions: [],
       currentSessionId: null,
-      addRecord: (record) =>
-        set((state) => ({
-          records: [record, ...state.records].slice(0, MAX_RECORDS),
-          currentRecordId: record.id,
-        })),
-      updateRecord: (id, updates) =>
-        set((state) => ({
-          records: state.records.map((r) =>
-            r.id === id ? { ...r, ...updates } : r
-          ),
-        })),
-      deleteRecord: (id) =>
-        set((state) => {
-          const filtered = state.records.filter((r) => r.id !== id)
-          return {
-            records: filtered,
-            currentRecordId:
-              state.currentRecordId === id
-                ? filtered[0]?.id ?? null
-                : state.currentRecordId,
-          }
-        }),
-      setCurrentRecord: (id) => set({ currentRecordId: id }),
-      getCurrentRecord: () => {
-        const state = get()
-        return state.records.find((r) => r.id === state.currentRecordId)
-      },
       createSession: (mode, title, model, messages = []) => {
         const now = Date.now()
         const session: WorkspaceSession = {
@@ -186,10 +149,6 @@ export const useRepromptStore = create<RepromptState>()(
           }
         }),
       setCurrentSession: (id) => set({ currentSessionId: id }),
-      getCurrentSession: () => {
-        const state = get()
-        return state.sessions.find((session) => session.id === state.currentSessionId)
-      },
     }),
     {
       name: 'ai-records',

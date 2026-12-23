@@ -984,10 +984,8 @@ export function RepromptView() {
                   analysis={singleAgentReasoning}
                   optimizedPrompt={streamingContent}
                   isStreaming={isStreaming}
-                  isStopped={isStopped}
                   isThinkingModel={mode === 'quick' ? settings.showReasoning : image2PromptReasoningEnabled}
                   isPromptStreaming={isSingleAgentPromptStreaming}
-                  onRetry={undefined}
                 />
               )}
 
@@ -1051,7 +1049,7 @@ export function RepromptView() {
                 onClick={() => {
                   const { activeTab, settingsLeaveGuard, setSettingsMode, setActiveTab } = useUIStore.getState()
                   if (activeTab === 'settings' && settingsLeaveGuard && !settingsLeaveGuard()) return
-                  if (mode) setSettingsMode(mode)
+                  setSettingsMode(mode)
                   setActiveTab('settings')
                 }}
               >

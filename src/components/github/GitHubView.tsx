@@ -25,7 +25,7 @@ const OPEN_SOURCE_CREDITS = [
 
 export function GitHubView() {
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="h-full overflow-y-auto scrollbar-gutter-stable">
       <HeroShell
         icon={Home}
         title="GitHub 魔法屋"

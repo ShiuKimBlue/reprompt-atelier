@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useMemo, useEffect, useLayoutEffect } from 'react'
+import { forwardRef, useState, useCallback, useRef, useMemo, useEffect, useLayoutEffect } from 'react'
 import Masonry from 'react-masonry-css'
 import { Palette } from 'lucide-react'
 import { GalleryCard } from './GalleryCard'
@@ -81,8 +81,6 @@ export function GalleryView() {
     setFilterView({ model: selectedModel, animate: true })
   }
 
-  const shuffledData = useMemo(() => stableShuffledData, [])
-
   const models = useMemo(() => {
     const set = new Set(rawData.map(item => item.model))
     return Array.from(set).sort()
@@ -94,9 +92,9 @@ export function GalleryView() {
 
   const items = useMemo(() => {
     return selectedModel
-      ? shuffledData.filter(item => item.model === selectedModel)
-      : shuffledData
-  }, [selectedModel, shuffledData])
+      ? stableShuffledData.filter(item => item.model === selectedModel)
+      : stableShuffledData
+  }, [selectedModel])
 
   const activePillKey = selectedModel ?? ALL_MODELS_KEY
 
@@ -291,8 +289,6 @@ export function GalleryView() {
     </div>
   )
 }
-
-import { forwardRef } from 'react'
 
 function ModelPillRaw(
   {

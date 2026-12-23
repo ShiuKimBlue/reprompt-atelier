@@ -9,7 +9,6 @@ const DEFAULT_SETTINGS: AppSettings = {
   model: '',
   temperature: 0.4,
   darkMode: false,
-  githubUrl: '',
   showReasoning: false,
   analyzerPrompt: ANALYZER_SYSTEM_PROMPT,
   plannerPrompt: PLANNER_SYSTEM_PROMPT,
@@ -25,7 +24,6 @@ const DEFAULT_SETTINGS: AppSettings = {
 interface SettingsState extends AppSettings {
   updateSettings: (settings: Partial<AppSettings>) => void
   toggleDarkMode: () => void
-  resetSettings: () => void
 }
 
 interface LegacySettingsState extends Partial<SettingsState> {
@@ -86,10 +84,6 @@ export const useSettingsStore = create<SettingsState>()(
         applyThemeAtomically(newDark)
         return { darkMode: newDark }
       }),
-      resetSettings: () => {
-        applyThemeAtomically(DEFAULT_SETTINGS.darkMode)
-        set(DEFAULT_SETTINGS)
-      },
     }),
     {
       name: 'ai-settings',

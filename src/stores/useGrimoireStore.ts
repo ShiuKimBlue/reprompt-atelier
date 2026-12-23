@@ -19,9 +19,6 @@ interface GrimoireState {
   visitedItemKeys: string[]
   openBook: () => void
   closeBook: () => void
-  setChapter: (chapterId: string | null) => void
-  setSection: (sectionId: string | null) => void
-  setSubSection: (subSectionId: string | null) => void
   navigate: (chapterId: string | null, sectionId?: string | null, subSectionId?: string | null) => void
   addRecentItem: (item: Omit<GrimoireRecentItem, 'updatedAt'>) => void
 }
@@ -47,9 +44,6 @@ export const useGrimoireStore = create<GrimoireState>()(
         currentSection: null,
         currentSubSection: null,
       }),
-      setChapter: (chapterId) => set({ isBookOpen: Boolean(chapterId) || get().isBookOpen, currentChapter: chapterId, currentSection: null, currentSubSection: null }),
-      setSection: (sectionId) => set({ currentSection: sectionId, currentSubSection: null }),
-      setSubSection: (subSectionId) => set({ currentSubSection: subSectionId }),
       navigate: (chapterId, sectionId = null, subSectionId = null) =>
         set({
           isBookOpen: chapterId ? true : get().isBookOpen,

@@ -4,7 +4,7 @@ import type { ModelConfig } from '@/types'
 export type ConnectionStatus = 'idle' | 'checking' | 'success' | 'failed' | 'cancelled'
 export type ConnectionTestMode = 'text' | 'vision'
 
-export interface ConnectionResult {
+interface ConnectionResult {
   status: ConnectionStatus
   latencyMs?: number
   errorMessage?: string
@@ -35,14 +35,14 @@ export function fingerprintModelConfig(config: ModelConfig): string {
   })
 }
 
-export function validateConnectionConfig(config: ModelConfig): ConnectionResult | null {
+function validateConnectionConfig(config: ModelConfig): ConnectionResult | null {
   if (!config.baseUrl.trim() || !config.apiKey.trim() || !config.model.trim()) {
     return { status: 'failed', errorMessage: 'Base URL、API Key、Model 需填完整后才能测试', errorKind: 'invalid_config' }
   }
   return null
 }
 
-export function buildConnectionTestMessage(mode: ConnectionTestMode): ConnectionMessageContent {
+function buildConnectionTestMessage(mode: ConnectionTestMode): ConnectionMessageContent {
   if (mode === 'vision') {
     return [
       { type: 'text', text: 'Reply with only: ok' },
@@ -106,7 +106,7 @@ function createTimeoutSignal(parentSignal?: AbortSignal) {
   }
 }
 
-export function classifyConnectionError(error: unknown): ConnectionResult {
+function classifyConnectionError(error: unknown): ConnectionResult {
   const elapsed = (error as { elapsedMs?: number })?.elapsedMs
   const status = (error as { status?: number })?.status
   const name = (error as { name?: string })?.name

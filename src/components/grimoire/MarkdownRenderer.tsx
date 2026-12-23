@@ -259,22 +259,6 @@ function createComponents(
       <img src={src} alt={alt} className="block mx-auto rounded-lg max-w-2xl w-full my-6 shadow-md object-contain" loading="lazy" />
     ),
     hr: () => <hr className="border-[var(--border-color)] my-6" />,
-    div: ({ className, children, ...props }) => {
-      if (className?.includes('callout') || className?.includes('Callout')) {
-        const isWarning = className?.includes('warning') || className?.includes('⚠️')
-        const isInfo = className?.includes('info')
-        return (
-          <div className={`border-l-4 rounded-r-lg p-4 my-4 text-sm ${
-            isWarning ? 'border-yellow-500 bg-yellow-500/10 text-yellow-700 dark:text-yellow-300' :
-            isInfo ? 'border-blue-500 bg-blue-500/10 text-blue-700 dark:text-blue-300' :
-            'border-[var(--accent-primary)] bg-[var(--accent-light)] text-[var(--text-secondary)]'
-          }`} {...props}>
-            {children}
-          </div>
-        )
-      }
-      return <div {...props}>{children}</div>
-    },
   }
 }
 
