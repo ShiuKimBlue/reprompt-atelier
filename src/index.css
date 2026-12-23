@@ -314,6 +314,26 @@
   transition-duration: var(--motion-duration-press);
 }
 
+/* Lightbox circular floating controls: pre-promoted layer without nested backdrop-blur */
+.lightbox-overlay-btn {
+  will-change: transform, opacity;
+  transition:
+    transform 220ms cubic-bezier(0.25, 0.8, 0.25, 1),
+    opacity 220ms var(--motion-ease-out),
+    background-color 180ms var(--motion-ease-out),
+    border-color 180ms var(--motion-ease-out),
+    color 180ms var(--motion-ease-out);
+}
+@media (hover: hover) {
+  .lightbox-overlay-btn:hover {
+    transform: scale(1.08);
+  }
+}
+.lightbox-overlay-btn:active {
+  transform: scale(0.94);
+  transition-duration: var(--motion-duration-press);
+}
+
 .interactive-media {
   transition: transform var(--motion-duration-hover) var(--motion-ease-out);
 }
@@ -760,10 +780,16 @@ code {
   .interactive-wide-cta:active,
   .interactive-float:hover,
   .interactive-float:active,
+  .lightbox-overlay-btn:hover,
+  .lightbox-overlay-btn:active,
   .interactive-pill:active,
   .group:hover .interactive-media,
   .group:active .interactive-media {
     transform: none !important;
+  }
+
+  .lightbox-overlay-btn {
+    will-change: auto;
   }
 
   .reprompt-hero-exit,

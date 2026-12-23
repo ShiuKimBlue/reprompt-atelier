@@ -860,7 +860,7 @@ function LightboxOverlayButton({
       onPointerLeave={() => onHoverChange?.(false)}
       aria-label={label}
       title={title}
-      className={`interactive-float absolute z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/85 backdrop-blur-md outline-none hover:bg-black/55 hover:text-white focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:h-11 sm:w-11 ${positionClassName} ${
+      className={`lightbox-overlay-btn absolute z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/85 outline-none hover:border-white/30 hover:bg-black/60 hover:text-white focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:h-11 sm:w-11 ${positionClassName} ${
         visible
           ? `pointer-events-auto ${emphasized ? 'opacity-100' : 'opacity-65'}`
           : 'pointer-events-none opacity-0'
