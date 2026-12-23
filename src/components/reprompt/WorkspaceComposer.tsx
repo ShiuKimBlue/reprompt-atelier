@@ -57,6 +57,9 @@ function getExtension(fileName: string) {
 }
 
 function isSupportedTextFile(file: File) {
+  const lowerName = file.name.toLowerCase()
+  const baseName = lowerName.split(/[\\/]/).pop() ?? lowerName
+  if (/^\.env(\..+)?$/.test(baseName) && baseName !== '.env.example') return false
   const extension = getExtension(file.name)
   if (extension === 'env') return false
   if (SUPPORTED_TEXT_EXTENSIONS.has(extension)) return true
@@ -190,7 +193,7 @@ export function WorkspaceComposer({
         const rawText = await file.text()
         if (!rawText.trim()) {
           setAttachmentError(`${file.name} 是空文件，请选择包含文本内容的文件。`)
-          return
+          continue
         }
 
         const result = truncateAttachmentText(rawText, remainingBudget)
@@ -305,8 +308,9 @@ export function WorkspaceComposer({
               <Button
                 type="button"
                 size="icon-lg"
+                disabled={loading}
                 onClick={() => imageInputRef.current?.click()}
-                className="h-9 w-9 rounded-xl border border-[var(--border-color)] bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                className="h-9 w-9 rounded-xl border border-[var(--border-color)] bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50"
                 title="添加图片"
                 aria-label="添加图片"
               >
@@ -319,6 +323,7 @@ export function WorkspaceComposer({
                 type="file"
                 accept="image/*"
                 multiple
+                disabled={loading}
                 className="hidden"
                 onChange={async (event) => {
                   await handleImageFilesSelected(event.target.files)
@@ -330,8 +335,9 @@ export function WorkspaceComposer({
               <Button
                 type="button"
                 size="icon-lg"
+                disabled={loading}
                 onClick={() => textInputRef.current?.click()}
-                className="h-9 w-9 rounded-xl border border-[var(--border-color)] bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                className="h-9 w-9 rounded-xl border border-[var(--border-color)] bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50"
                 title="上传文本附件"
                 aria-label="上传文本附件"
               >
@@ -344,6 +350,7 @@ export function WorkspaceComposer({
                 type="file"
                 accept={TEXT_ATTACHMENT_ACCEPT}
                 multiple
+                disabled={loading}
                 className="hidden"
                 onChange={async (event) => {
                   await handleTextFilesSelected(event.target.files)

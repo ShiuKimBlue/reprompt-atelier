@@ -186,7 +186,9 @@ export function RepromptView() {
   const [stepContentStarted, setStepContentStarted] = useState<Record<PipelineStep, boolean>>(EMPTY_STEP_STARTED)
 
   const abortControllerRef = useRef<AbortController | null>(null)
-  const activeRunRef = useRef<{ sessionId: string; mode: WorkspaceMode } | null>(null)
+  const runIdRef = useRef(0)
+  const activeRunRef = useRef<{ sessionId: string; mode: WorkspaceMode; runId: number } | null>(null)
+  const appendStoppedDraftRef = useRef<() => boolean>(() => false)
   const lastFailedRunRef = useRef<{
     mode: WorkspaceMode
     input: string
@@ -325,6 +327,10 @@ export function RepromptView() {
 
   useEffect(() => {
     return () => {
+      appendStoppedDraftRef.current()
+      abortControllerRef.current?.abort()
+      abortControllerRef.current = null
+      activeRunRef.current = null
       if (stopTimerRef.current) clearTimeout(stopTimerRef.current)
       if (contentRafIdRef.current) cancelAnimationFrame(contentRafIdRef.current)
       if (reasoningRafIdRef.current) cancelAnimationFrame(reasoningRafIdRef.current)
@@ -452,7 +458,8 @@ export function RepromptView() {
     setImages([])
     setTextAttachments([])
     const controller = resetRunState(targetMode)
-    activeRunRef.current = { sessionId: session.id, mode: targetMode }
+    const runId = ++runIdRef.current
+    activeRunRef.current = { sessionId: session.id, mode: targetMode, runId }
     lastFailedRunRef.current = {
       mode: targetMode,
       input: userInput,
@@ -461,7 +468,7 @@ export function RepromptView() {
       sessionId: session.id,
       userMessageId: userMessage.id,
     }
-    return { session, userMessage, controller, history: session.messages, runImages: attachedImages, runTextAttachments: attachedTextAttachments }
+    return { session, userMessage, controller, runId, history: session.messages, runImages: attachedImages, runTextAttachments: attachedTextAttachments }
   }, [appendMessage, ensureSession, resetRunState, scrollToBottom])
 
   const prepareFailedRetryRun = useCallback((payload: NonNullable<typeof lastFailedRunRef.current>) => {
@@ -469,11 +476,13 @@ export function RepromptView() {
     const userMessage = session?.messages.find((message) => message.id === payload.userMessageId)
     if (!session || session.mode !== payload.mode || !userMessage) return null
     const controller = resetRunState(session.mode)
-    activeRunRef.current = { sessionId: session.id, mode: session.mode }
+    const runId = ++runIdRef.current
+    activeRunRef.current = { sessionId: session.id, mode: session.mode, runId }
     return {
       session,
       userMessage,
       controller,
+      runId,
       history: session.messages.filter((message) => message.id !== userMessage.id),
       runImages: payload.mode === 'image2prompt' ? payload.images : [],
       runTextAttachments: payload.mode === 'image2prompt' ? [] : payload.textAttachments,
@@ -485,7 +494,8 @@ export function RepromptView() {
     updateSession(session.id, { messages: nextMessages })
     scrollToBottom('smooth')
     const controller = resetRunState(session.mode)
-    activeRunRef.current = { sessionId: session.id, mode: session.mode }
+    const runId = ++runIdRef.current
+    activeRunRef.current = { sessionId: session.id, mode: session.mode, runId }
     lastFailedRunRef.current = {
       mode: session.mode,
       input: userMessage.content,
@@ -494,20 +504,31 @@ export function RepromptView() {
       sessionId: session.id,
       userMessageId: userMessage.id,
     }
-    return { controller, history: nextMessages.filter((message) => message.id !== userMessage.id), runTextAttachments: [] }
+    return { controller, runId, history: nextMessages.filter((message) => message.id !== userMessage.id), runTextAttachments: [] }
   }, [resetRunState, scrollToBottom, updateSession])
 
-  const finishRun = useCallback((options: { clearDraft?: boolean } = {}) => {
+  const finishRun = useCallback((options: { clearDraft?: boolean; shouldScrollBottom?: boolean } = {}) => {
+    if (contentRafIdRef.current) {
+      cancelAnimationFrame(contentRafIdRef.current)
+      contentRafIdRef.current = 0
+    }
+    if (reasoningRafIdRef.current) {
+      cancelAnimationFrame(reasoningRafIdRef.current)
+      reasoningRafIdRef.current = 0
+    }
     setIsStreaming(false)
     setLoading(false)
     abortControllerRef.current = null
     activeRunRef.current = null
     if (options.clearDraft !== false) {
+      lastFailedRunRef.current = null
       setInput('')
       setImages([])
       setTextAttachments([])
     }
-    scrollToBottom('smooth')
+    if (options.shouldScrollBottom !== false) {
+      scrollToBottom('smooth')
+    }
   }, [scrollToBottom])
 
   const failRun = useCallback((err: Error) => {
@@ -520,8 +541,11 @@ export function RepromptView() {
         : null,
     })
     setError(err.message || '生成失败，请重试')
-    finishRun({ clearDraft: false })
-  }, [finishRun])
+    finishRun({ clearDraft: false, shouldScrollBottom: false })
+    if (contentScrollRef.current) {
+      scrollToPosition(contentScrollRef.current, { top: 0, behavior: 'smooth' })
+    }
+  }, [finishRun, scrollToPosition])
 
   const appendStoppedDraft = useCallback(() => {
     const activeRun = activeRunRef.current
@@ -548,7 +572,11 @@ export function RepromptView() {
       }
       const content = stepContentRefs.current.synthesizer.trim()
       const hasPipelineContent = Object.values(stepContentRefs.current).some((value) => value.trim().length > 0)
-      const hasReasoning = Object.values(stepReasoningRefs.current).some((value) => value.trim().length > 0)
+      const hasReasoning = Boolean(
+        artifact.pipeline.draftReasoning.trim() ||
+        artifact.pipeline.critiqueReasoning.trim() ||
+        artifact.pipeline.synthesizerReasoning.trim()
+      )
       if (!content && !hasPipelineContent && !hasReasoning) return false
       appendMessage(activeRun.sessionId, createMessage('assistant', content || '生成已停止，尚未产生正文。', undefined, artifact))
       return true
@@ -597,6 +625,10 @@ export function RepromptView() {
     }, 2000)
   }, [appendStoppedDraft])
 
+  useEffect(() => {
+    appendStoppedDraftRef.current = appendStoppedDraft
+  }, [appendStoppedDraft])
+
   const handleStopStreaming = useCallback(() => {
     stopActiveRun()
   }, [stopActiveRun])
@@ -611,11 +643,15 @@ export function RepromptView() {
     navigationStateRef.current = { mode: activeWorkspaceMode, sessionId: currentSessionId }
   }, [activeWorkspaceMode, currentSessionId, stopActiveRun])
 
-  const isRunActive = useCallback((sessionId: string, runMode: WorkspaceMode) => {
-    return activeRunRef.current?.sessionId === sessionId && activeRunRef.current.mode === runMode
+  const isRunActive = useCallback((sessionId: string, runMode: WorkspaceMode, runId: number) => {
+    return (
+      activeRunRef.current?.sessionId === sessionId &&
+      activeRunRef.current.mode === runMode &&
+      activeRunRef.current.runId === runId
+    )
   }, [])
 
-  const runQuick = useCallback(async (session: WorkspaceSession, userMessage: WorkspaceMessage, history: WorkspaceMessage[], controller: AbortController, runTextAttachments: WorkspaceTextAttachmentPayload[] = []) => {
+  const runQuick = useCallback(async (session: WorkspaceSession, userMessage: WorkspaceMessage, history: WorkspaceMessage[], controller: AbortController, runId: number, runTextAttachments: WorkspaceTextAttachmentPayload[] = []) => {
     const userPrompt = buildPromptWithTextAttachments(userMessage.content, runTextAttachments)
     await runQuickConversationStream(
       settings.baseUrl,
@@ -627,7 +663,7 @@ export function RepromptView() {
       history,
       {
         onContent: (text) => {
-          if (!isRunActive(session.id, session.mode)) return
+          if (!isRunActive(session.id, session.mode, runId)) return
           singleAgentContentRef.current += text
           setSingleAgentContentStarted(true)
           if (!contentRafIdRef.current) {
@@ -639,7 +675,7 @@ export function RepromptView() {
         },
         ...(settings.showReasoning ? {
           onReasoning: (text: string) => {
-            if (!isRunActive(session.id, session.mode)) return
+            if (!isRunActive(session.id, session.mode, runId)) return
             singleAgentReasoningRef.current += text
             if (!reasoningRafIdRef.current) {
               reasoningRafIdRef.current = requestAnimationFrame(() => {
@@ -650,13 +686,13 @@ export function RepromptView() {
           },
         } : {}),
         onDone: (result) => {
-          if (!isRunActive(session.id, session.mode)) return
+          if (!isRunActive(session.id, session.mode, runId)) return
           const reasoning = settings.showReasoning ? singleAgentReasoningRef.current : ''
           appendMessage(session.id, createMessage('assistant', result.optimizedPrompt, undefined, reasoning ? { reasoning } : undefined))
           finishRun()
         },
         onError: (err) => {
-          if (!isRunActive(session.id, session.mode)) return
+          if (!isRunActive(session.id, session.mode, runId)) return
           failRun(err)
         },
       },
@@ -665,90 +701,95 @@ export function RepromptView() {
     )
   }, [appendMessage, failRun, finishRun, isRunActive, settings])
 
-  const runDeep = useCallback(async (session: WorkspaceSession, userMessage: WorkspaceMessage, history: WorkspaceMessage[], controller: AbortController, runTextAttachments: WorkspaceTextAttachmentPayload[] = []) => {
+  const runDeep = useCallback(async (session: WorkspaceSession, userMessage: WorkspaceMessage, history: WorkspaceMessage[], controller: AbortController, runId: number, runTextAttachments: WorkspaceTextAttachmentPayload[] = []) => {
     const promptWithAttachments = buildPromptWithTextAttachments(userMessage.content, runTextAttachments)
     const userInput = buildContextPrompt(history, promptWithAttachments)
-    await runPipelineStream(
-      settings.baseUrl,
-      settings.apiKey,
-      settings.model,
-      settings.temperature,
-      userInput,
-      {
-        onStepStart: (step) => {
-          if (!isRunActive(session.id, session.mode)) return
-          setCurrentStep(step)
-          setStepStatuses((prev) => ({ ...prev, [step]: 'streaming' }))
+    try {
+      await runPipelineStream(
+        settings.baseUrl,
+        settings.apiKey,
+        settings.model,
+        settings.temperature,
+        userInput,
+        {
+          onStepStart: (step) => {
+            if (!isRunActive(session.id, session.mode, runId)) return
+            setCurrentStep(step)
+            setStepStatuses((prev) => ({ ...prev, [step]: 'streaming' }))
+          },
+          onStepContent: (step, text) => {
+            if (!isRunActive(session.id, session.mode, runId)) return
+            stepContentRefs.current[step] += text
+            setStepContentStarted((prev) => prev[step] ? prev : { ...prev, [step]: true })
+            if (!contentRafIdRef.current) {
+              contentRafIdRef.current = requestAnimationFrame(() => {
+                setDraftPrompt(stepContentRefs.current.analyzer)
+                setCritiqueReport(stepContentRefs.current.planner)
+                setFinalPrompt(stepContentRefs.current.synthesizer)
+                contentRafIdRef.current = 0
+              })
+            }
+          },
+          onStepReasoning: (step, text) => {
+            if (!isRunActive(session.id, session.mode, runId)) return
+            stepReasoningRefs.current[step] += text
+            if (!reasoningRafIdRef.current) {
+              reasoningRafIdRef.current = requestAnimationFrame(() => {
+                setDraftReasoning(stepReasoningRefs.current.analyzer)
+                setCritiqueReasoning(stepReasoningRefs.current.planner)
+                setSynthesizerReasoning(stepReasoningRefs.current.synthesizer)
+                reasoningRafIdRef.current = 0
+              })
+            }
+          },
+          onStepDone: (step) => {
+            if (!isRunActive(session.id, session.mode, runId)) return
+            setStepStatuses((prev) => ({ ...prev, [step]: 'done' }))
+          },
+          onPipelineDone: (result) => {
+            if (!isRunActive(session.id, session.mode, runId)) return
+            const analyzerReasoningEnabled = getStepReasoningEnabled(settings, 'analyzer')
+            const plannerReasoningEnabled = getStepReasoningEnabled(settings, 'planner')
+            const synthesizerReasoningEnabled = getStepReasoningEnabled(settings, 'synthesizer')
+            const artifact = {
+              pipeline: {
+                draftPrompt: result.draftPrompt,
+                critiqueReport: result.critiqueReport,
+                finalPrompt: result.finalPrompt,
+                draftReasoning: analyzerReasoningEnabled ? stepReasoningRefs.current.analyzer : '',
+                critiqueReasoning: plannerReasoningEnabled ? stepReasoningRefs.current.planner : '',
+                synthesizerReasoning: synthesizerReasoningEnabled ? stepReasoningRefs.current.synthesizer : '',
+              },
+            }
+            appendMessage(session.id, createMessage('assistant', result.finalPrompt, undefined, artifact))
+            setCurrentStep(null)
+            finishRun()
+          },
+          onError: (step, err) => {
+            if (!isRunActive(session.id, session.mode, runId)) return
+            setCurrentStep(step)
+            setStepStatuses((prev) => ({ ...prev, [step]: 'error' }))
+            failRun(err)
+          },
         },
-        onStepContent: (step, text) => {
-          if (!isRunActive(session.id, session.mode)) return
-          stepContentRefs.current[step] += text
-          setStepContentStarted((prev) => prev[step] ? prev : { ...prev, [step]: true })
-          if (!contentRafIdRef.current) {
-            contentRafIdRef.current = requestAnimationFrame(() => {
-              setDraftPrompt(stepContentRefs.current.analyzer)
-              setCritiqueReport(stepContentRefs.current.planner)
-              setFinalPrompt(stepContentRefs.current.synthesizer)
-              contentRafIdRef.current = 0
-            })
-          }
+        controller.signal,
+        {
+          analyzer: settings.analyzerPrompt,
+          planner: settings.plannerPrompt,
+          synthesizer: settings.synthesizerPrompt,
         },
-        onStepReasoning: (step, text) => {
-          if (!isRunActive(session.id, session.mode)) return
-          stepReasoningRefs.current[step] += text
-          if (!reasoningRafIdRef.current) {
-            reasoningRafIdRef.current = requestAnimationFrame(() => {
-              setDraftReasoning(stepReasoningRefs.current.analyzer)
-              setCritiqueReasoning(stepReasoningRefs.current.planner)
-              setSynthesizerReasoning(stepReasoningRefs.current.synthesizer)
-              reasoningRafIdRef.current = 0
-            })
-          }
-        },
-        onStepDone: (step) => {
-          if (!isRunActive(session.id, session.mode)) return
-          setStepStatuses((prev) => ({ ...prev, [step]: 'done' }))
-        },
-        onPipelineDone: (result) => {
-          if (!isRunActive(session.id, session.mode)) return
-          const analyzerReasoningEnabled = getStepReasoningEnabled(settings, 'analyzer')
-          const plannerReasoningEnabled = getStepReasoningEnabled(settings, 'planner')
-          const synthesizerReasoningEnabled = getStepReasoningEnabled(settings, 'synthesizer')
-          const artifact = {
-            pipeline: {
-              draftPrompt: result.draftPrompt,
-              critiqueReport: result.critiqueReport,
-              finalPrompt: result.finalPrompt,
-              draftReasoning: analyzerReasoningEnabled ? stepReasoningRefs.current.analyzer : '',
-              critiqueReasoning: plannerReasoningEnabled ? stepReasoningRefs.current.planner : '',
-              synthesizerReasoning: synthesizerReasoningEnabled ? stepReasoningRefs.current.synthesizer : '',
-            },
-          }
-          appendMessage(session.id, createMessage('assistant', result.finalPrompt, undefined, artifact))
-          setCurrentStep(null)
-          finishRun()
-        },
-        onError: (step, err) => {
-          if (!isRunActive(session.id, session.mode)) return
-          setCurrentStep(step)
-          setStepStatuses((prev) => ({ ...prev, [step]: 'error' }))
-          failRun(err)
-        },
-      },
-      controller.signal,
-      {
-        analyzer: settings.analyzerPrompt,
-        planner: settings.plannerPrompt,
-        synthesizer: settings.synthesizerPrompt,
-      },
-      { analyzer: settings.analyzerModel, planner: settings.plannerModel, synthesizer: settings.synthesizerModel, showReasoning: settings.showReasoning }
-    )
+        { analyzer: settings.analyzerModel, planner: settings.plannerModel, synthesizer: settings.synthesizerModel, showReasoning: settings.showReasoning }
+      )
+    } catch (err) {
+      if (!isRunActive(session.id, session.mode, runId)) return
+      failRun(err instanceof Error ? err : new Error(String(err)))
+    }
   }, [appendMessage, failRun, finishRun, isRunActive, settings])
 
-  const runImage2Prompt = useCallback(async (session: WorkspaceSession, userMessage: WorkspaceMessage, history: WorkspaceMessage[], controller: AbortController, runImages: WorkspaceImage[]) => {
+  const runImage2Prompt = useCallback(async (session: WorkspaceSession, userMessage: WorkspaceMessage, history: WorkspaceMessage[], controller: AbortController, runId: number, runImages: WorkspaceImage[]) => {
     const config = getModelConfig(settings, 'image2prompt')
     const onContent = (text: string) => {
-      if (!isRunActive(session.id, session.mode)) return
+      if (!isRunActive(session.id, session.mode, runId)) return
       singleAgentContentRef.current += text
       setSingleAgentContentStarted(true)
       if (!contentRafIdRef.current) {
@@ -759,13 +800,13 @@ export function RepromptView() {
       }
     }
     const onDone = (content: string) => {
-      if (!isRunActive(session.id, session.mode)) return
+      if (!isRunActive(session.id, session.mode, runId)) return
       const reasoning = config.showReasoning ? singleAgentReasoningRef.current.trim() : ''
       appendMessage(session.id, createMessage('assistant', content, undefined, reasoning ? { reasoning } : undefined))
       finishRun()
     }
     const onReasoning = (text: string) => {
-      if (!isRunActive(session.id, session.mode)) return
+      if (!isRunActive(session.id, session.mode, runId)) return
       singleAgentReasoningRef.current += text
       if (!reasoningRafIdRef.current) {
         reasoningRafIdRef.current = requestAnimationFrame(() => {
@@ -785,7 +826,7 @@ export function RepromptView() {
         ...(config.showReasoning ? { onReasoning } : {}),
         onDone,
         onError: (err) => {
-          if (!isRunActive(session.id, session.mode)) return
+          if (!isRunActive(session.id, session.mode, runId)) return
           failRun(err)
         },
       },
@@ -794,23 +835,23 @@ export function RepromptView() {
     )
   }, [appendMessage, failRun, finishRun, isRunActive, settings])
 
-  const runMode = useCallback(async (session: WorkspaceSession, userMessage: WorkspaceMessage, history: WorkspaceMessage[], controller: AbortController, runImages: WorkspaceImage[] = [], runTextAttachments: WorkspaceTextAttachmentPayload[] = []) => {
-    if (session.mode === 'quick') await runQuick(session, userMessage, history, controller, runTextAttachments)
-    else if (session.mode === 'deep') await runDeep(session, userMessage, history, controller, runTextAttachments)
-    else await runImage2Prompt(session, userMessage, history, controller, runImages)
+  const runMode = useCallback(async (session: WorkspaceSession, userMessage: WorkspaceMessage, history: WorkspaceMessage[], controller: AbortController, runId: number, runImages: WorkspaceImage[] = [], runTextAttachments: WorkspaceTextAttachmentPayload[] = []) => {
+    if (session.mode === 'quick') await runQuick(session, userMessage, history, controller, runId, runTextAttachments)
+    else if (session.mode === 'deep') await runDeep(session, userMessage, history, controller, runId, runTextAttachments)
+    else await runImage2Prompt(session, userMessage, history, controller, runId, runImages)
   }, [runDeep, runImage2Prompt, runQuick])
 
   const handleSubmit = useCallback(() => {
     if (!mode || isStreaming || !settingsReady) return
     if (mode !== 'image2prompt' && !input.trim() && textAttachments.length === 0) return
     if (mode === 'image2prompt' && input.trim().length === 0 && images.length === 0) return
-    const { session, userMessage, controller, history, runImages, runTextAttachments } = prepareRun(
+    const { session, userMessage, controller, runId, history, runImages, runTextAttachments } = prepareRun(
       mode,
       input.trim(),
       mode === 'image2prompt' ? images : [],
       mode === 'image2prompt' ? [] : textAttachments
     )
-    void runMode(session, userMessage, history, controller, runImages, runTextAttachments)
+    void runMode(session, userMessage, history, controller, runId, runImages, runTextAttachments)
   }, [images, input, isStreaming, mode, prepareRun, runMode, settingsReady, textAttachments])
 
   const latestMessage = visibleMessages.at(-1)
@@ -838,13 +879,13 @@ export function RepromptView() {
     if (!payload || isStreaming) return
     const retryRun = prepareFailedRetryRun(payload)
     if (!retryRun) return
-    void runMode(retryRun.session, retryRun.userMessage, retryRun.history, retryRun.controller, retryRun.runImages, retryRun.runTextAttachments)
+    void runMode(retryRun.session, retryRun.userMessage, retryRun.history, retryRun.controller, retryRun.runId, retryRun.runImages, retryRun.runTextAttachments)
   }, [isStreaming, prepareFailedRetryRun, runMode])
 
   const handleRetryLatest = useCallback(() => {
     if (!currentSession || !latestAssistant || !retryUserMessage || isStreaming || currentSession.mode === 'image2prompt') return
-    const { controller, history, runTextAttachments } = prepareLatestRetryRun(currentSession, latestAssistant, retryUserMessage)
-    void runMode(currentSession, retryUserMessage, history, controller, [], runTextAttachments)
+    const { controller, runId, history, runTextAttachments } = prepareLatestRetryRun(currentSession, latestAssistant, retryUserMessage)
+    void runMode(currentSession, retryUserMessage, history, controller, runId, [], runTextAttachments)
   }, [currentSession, isStreaming, latestAssistant, prepareLatestRetryRun, retryUserMessage, runMode])
 
   const showHero = !displayMode || workspaceTransition === 'entering' || workspaceTransition === 'leaving'

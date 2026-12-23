@@ -57,6 +57,26 @@ export function PipelineArtifactBlock({
     synthesizer: false,
   })
   const previousStepRef = useRef<PipelineStep | null>(null)
+  const autoCollapsedReasoningRef = useRef<Record<PipelineStep, boolean>>({
+    analyzer: false,
+    planner: false,
+    synthesizer: false,
+  })
+  const autoCollapsedContentRef = useRef<Record<PipelineStep, boolean>>({
+    analyzer: false,
+    planner: false,
+    synthesizer: false,
+  })
+  const userToggledReasoningRef = useRef<Record<PipelineStep, boolean>>({
+    analyzer: false,
+    planner: false,
+    synthesizer: false,
+  })
+  const userToggledContentRef = useRef<Record<PipelineStep, boolean>>({
+    analyzer: false,
+    planner: false,
+    synthesizer: false,
+  })
 
   const getStepContent = (step: PipelineStep) => {
     if (step === 'analyzer') return pipeline.draftPrompt
@@ -81,28 +101,45 @@ export function PipelineArtifactBlock({
     previousStepRef.current = currentStep
     const contentStarted = stepContentStarted[currentStep]
     queueMicrotask(() => {
-      setReasoningExpanded((prev) => ({ ...prev, [currentStep]: !contentStarted }))
-      setContentExpanded((prev) => ({ ...prev, [currentStep]: false }))
+      if (!userToggledReasoningRef.current[currentStep]) {
+        setReasoningExpanded((prev) => ({ ...prev, [currentStep]: !contentStarted }))
+      }
+      if (!userToggledContentRef.current[currentStep]) {
+        setContentExpanded((prev) => ({ ...prev, [currentStep]: false }))
+      }
     })
   }, [currentStep, isStreaming, stepContentStarted])
 
   useEffect(() => {
     if (!isStreaming) return
     queueMicrotask(() => {
-      setReasoningExpanded((prev) => {
-        const next = { ...prev }
-        for (const step of STEP_ORDER) {
-          if (stepContentStarted[step]) next[step] = false
+      const stepsToCollapseReasoning: PipelineStep[] = []
+      const stepsToCollapseContent: PipelineStep[] = []
+      for (const step of STEP_ORDER) {
+        if (!stepContentStarted[step]) continue
+        if (!autoCollapsedReasoningRef.current[step] && !userToggledReasoningRef.current[step]) {
+          autoCollapsedReasoningRef.current[step] = true
+          stepsToCollapseReasoning.push(step)
         }
-        return next
-      })
-      setContentExpanded((prev) => {
-        const next = { ...prev }
-        for (const step of STEP_ORDER) {
-          if (stepContentStarted[step]) next[step] = false
+        if (!autoCollapsedContentRef.current[step] && !userToggledContentRef.current[step]) {
+          autoCollapsedContentRef.current[step] = true
+          stepsToCollapseContent.push(step)
         }
-        return next
-      })
+      }
+      if (stepsToCollapseReasoning.length > 0) {
+        setReasoningExpanded((prev) => {
+          const next = { ...prev }
+          for (const step of stepsToCollapseReasoning) next[step] = false
+          return next
+        })
+      }
+      if (stepsToCollapseContent.length > 0) {
+        setContentExpanded((prev) => {
+          const next = { ...prev }
+          for (const step of stepsToCollapseContent) next[step] = false
+          return next
+        })
+      }
     })
   }, [isStreaming, stepContentStarted])
 
@@ -136,7 +173,10 @@ export function PipelineArtifactBlock({
                 content={reasoning}
                 expanded={reasoningExpanded[step]}
                 streaming={isReasoningStreaming}
-                onToggle={() => setReasoningExpanded((prev) => ({ ...prev, [step]: !prev[step] }))}
+                onToggle={() => {
+                  userToggledReasoningRef.current[step] = true
+                  setReasoningExpanded((prev) => ({ ...prev, [step]: !prev[step] }))
+                }}
                 icon={Icon}
                 label={meta.label}
               />
@@ -145,7 +185,10 @@ export function PipelineArtifactBlock({
               <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
                 <button
                   type="button"
-                  onClick={() => setContentExpanded((prev) => ({ ...prev, [step]: !prev[step] }))}
+                  onClick={() => {
+                    userToggledContentRef.current[step] = true
+                    setContentExpanded((prev) => ({ ...prev, [step]: !prev[step] }))
+                  }}
                   aria-expanded={contentExpanded[step]}
                   className={`flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-[var(--text-secondary)] transition-colors ${contentExpanded[step] ? '' : 'hover:bg-[var(--bg-hover)]'}`}
                 >

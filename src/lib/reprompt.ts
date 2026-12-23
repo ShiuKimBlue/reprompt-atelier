@@ -3,6 +3,7 @@ import { createAgent } from 'langchain'
 import type { ChatModelStreamEvent } from '@langchain/core/language_models/event'
 import type { PipelineStep, ModelConfig, WorkspaceImage, WorkspaceMessage, WorkspaceTextAttachmentPayload } from '@/types'
 import { ANALYZER_SYSTEM_PROMPT, PLANNER_SYSTEM_PROMPT, SYNTHESIZER_SYSTEM_PROMPT, QUICK_OPTIMIZE_SYSTEM_PROMPT, IMAGE2PROMPT_SYSTEM_PROMPT } from './prompts'
+import { isAbortError } from './testApiConnection'
 
 type AgentMessageContent = string | Array<
   | { type: 'text'; text: string }
@@ -215,6 +216,11 @@ async function streamAgentText(
       )
     }
 
+    if (timeout.signal.aborted) {
+      if (timeout.timedOut) throw timeout.timeoutError
+      throw new DOMException('Aborted', 'AbortError')
+    }
+
     if (!fullContent.trim()) {
       fullContent = extractLastAssistantText(await run.output)
       if (fullContent.trim()) callbacks.onContent(fullContent)
@@ -292,10 +298,14 @@ export async function runPipelineStream(
     throw new Error(`${STEP_LABELS[step]} 未配置可用模型`)
   }
 
-  const llmMap: Record<PipelineStep, ChatOpenAI> = {
-    analyzer: resolveStepModel('analyzer'),
-    planner: resolveStepModel('planner'),
-    synthesizer: resolveStepModel('synthesizer'),
+  const llmMap: Record<PipelineStep, ChatOpenAI> = {} as Record<PipelineStep, ChatOpenAI>
+  try {
+    llmMap.analyzer = resolveStepModel('analyzer')
+    llmMap.planner = resolveStepModel('planner')
+    llmMap.synthesizer = resolveStepModel('synthesizer')
+  } catch (err) {
+    callbacks.onError('analyzer', err instanceof Error ? err : new Error(String(err)))
+    return
   }
 
   const shouldCollectReasoning = (step: PipelineStep): boolean => {
@@ -358,6 +368,13 @@ export async function runPipelineStream(
         )
       }
 
+      if (timeout.signal.aborted) {
+        if (timeout.timedOut) {
+          callbacks.onError(step, timeout.timeoutError)
+        }
+        return
+      }
+
       const fallbackContent = extractLastAssistantText(await run.output)
       if (step === 'analyzer' && !draftContent.trim() && fallbackContent.trim()) {
         draftContent = fallbackContent
@@ -380,7 +397,7 @@ export async function runPipelineStream(
         callbacks.onError(step, timeout.timeoutError)
         return
       }
-      if (err instanceof DOMException && err.name === 'AbortError') {
+      if (isAbortError(err)) {
         // Abort is not an error — partial content preserved
         return
       }
@@ -438,7 +455,7 @@ export async function runQuickOptimizeStream(
     )
     callbacks.onDone({ thinking: '', optimizedPrompt })
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') return
+    if (isAbortError(err)) return
     callbacks.onError(err instanceof Error ? err : new Error(String(err)))
   }
 }
@@ -480,7 +497,7 @@ export async function runQuickConversationStream(
     )
     callbacks.onDone({ thinking: '', optimizedPrompt })
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') return
+    if (isAbortError(err)) return
     callbacks.onError(err instanceof Error ? err : new Error(String(err)))
   }
 }
@@ -509,7 +526,7 @@ export async function runImage2PromptStream(
     const content = await streamAgentText(agent, messages, callbacks, signal, 15)
     callbacks.onDone(content)
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') return
+    if (isAbortError(err)) return
     callbacks.onError(err instanceof Error ? err : new Error(String(err)))
   }
 }

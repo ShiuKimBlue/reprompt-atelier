@@ -77,7 +77,7 @@ function hasResponseBody(content: unknown): boolean {
   })
 }
 
-function isAbortError(error: unknown): boolean {
+export function isAbortError(error: unknown): boolean {
   return (error as { name?: string })?.name === 'AbortError'
 }
 
