@@ -24,13 +24,16 @@ export function ScrollToTopButton({ scrollContainerRef, targetRef }: ScrollToTop
     handleScroll()
     const resizeObserver = new ResizeObserver(handleScroll)
     resizeObserver.observe(container)
-    if (container.firstElementChild) resizeObserver.observe(container.firstElementChild)
+    if (targetRef.current) resizeObserver.observe(targetRef.current)
+    if (container.firstElementChild && container.firstElementChild !== targetRef.current) {
+      resizeObserver.observe(container.firstElementChild)
+    }
     container.addEventListener('scroll', handleScroll, { passive: true })
     return () => {
       resizeObserver.disconnect()
       container.removeEventListener('scroll', handleScroll)
     }
-  }, [scrollContainerRef])
+  }, [scrollContainerRef, targetRef])
 
   const handleClick = useCallback(() => {
     scrollElementIntoView(targetRef.current, { behavior: 'smooth', block: 'start' })

@@ -112,6 +112,10 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   /** Only clip shell after open FLIP settles — clipping mid-travel eats edge cards. */
   const [clipShell, setClipShell] = useState(false)
   const [firstRect, setFirstRect] = useState<RectBox>(() => toBox(originRect))
+  const [viewport, setViewport] = useState(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }))
   const [imgDims, setImgDims] = useState<{ w: number; h: number }>(() =>
     naturalDimsCache.get(item.imageUrl) ?? dimsFromAspectRatio(item.aspectRatio),
   )
@@ -254,6 +258,18 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     },
     [clearExitTimer, clearClipTimer],
   )
+
+  useEffect(() => {
+    const handleResize = () => {
+      setViewport((prev) =>
+        prev.width === window.innerWidth && prev.height === window.innerHeight
+          ? prev
+          : { width: window.innerWidth, height: window.innerHeight },
+      )
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
 
   // Preload adjacent artworks and natural dimensions so prev/next transitions never jump
   useEffect(() => {
@@ -438,11 +454,11 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
 
   // Layout dims from aspect / natural size (no fixed crop)
   const getLightboxDims = useCallback(() => {
-    const maxW = Math.min(window.innerWidth * 0.96, 1800)
-    const maxH = Math.min(window.innerHeight * 0.94, 1080)
-    const compact = window.innerWidth < 768
+    const maxW = Math.min(viewport.width * 0.96, 1800)
+    const maxH = Math.min(viewport.height * 0.94, 1080)
+    const compact = viewport.width < 768
     const panelW = compact ? Math.min(maxW, 420) : PANEL_WIDTH
-    const panelH = compact ? Math.min(window.innerHeight * 0.4, 340) : maxH
+    const panelH = compact ? Math.min(viewport.height * 0.4, 340) : maxH
 
     const aspect = imgDims.w / imgDims.h
     const imgAreaW = compact ? panelW : maxW - panelW
@@ -484,14 +500,14 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
       panelH: imgH,
       compact,
     }
-  }, [imgDims])
+  }, [imgDims, viewport])
 
   const dims = getLightboxDims()
 
   /** Resting image box in viewport (shell is flex-centered; compact layout centers image horizontally). */
   const lastRect = useMemo<RectBox>(() => {
-    const shellLeft = (window.innerWidth - dims.totalW) / 2
-    const shellTop = (window.innerHeight - dims.totalH) / 2
+    const shellLeft = (viewport.width - dims.totalW) / 2
+    const shellTop = (viewport.height - dims.totalH) / 2
     const imageOffsetX = dims.compact ? (dims.totalW - dims.imgW) / 2 : 0
     return {
       left: shellLeft + imageOffsetX,
@@ -499,7 +515,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
       width: dims.imgW,
       height: dims.imgH,
     }
-  }, [dims.totalW, dims.totalH, dims.imgW, dims.imgH, dims.compact])
+  }, [viewport, dims.totalW, dims.totalH, dims.imgW, dims.imgH, dims.compact])
 
   const invert = useMemo(
     () => invertFromFirstToLast(firstRect, lastRect),
@@ -562,7 +578,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
       setEdgeNavActive((prev) => (prev ? false : prev))
       return
     }
-    const vw = window.innerWidth
+    const vw = viewport.width
     const threshold = Math.min(EDGE_REVEAL_PX, vw * 0.16)
     const inEdgeZone = e.clientX <= threshold || e.clientX >= vw - threshold
     setEdgeNavActive((prev) => (prev === inEdgeZone ? prev : inEdgeZone))

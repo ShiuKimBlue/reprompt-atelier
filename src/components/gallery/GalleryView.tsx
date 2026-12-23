@@ -73,6 +73,7 @@ export function GalleryView() {
   const hasMeasuredPillRef = useRef(false)
   const isFirstViewSyncRef = useRef(true)
   const prevSelectedModelRef = useRef(selectedModel)
+  const prevHeroRequestIdRef = useRef(galleryHeroRequestId)
   const skipNextContentRestoreRef = useRef(false)
   const { prefersReducedMotion, scrollToPosition, scrollElementIntoView } = useSmoothScroll()
 
@@ -113,12 +114,13 @@ export function GalleryView() {
   }, [activePillKey])
 
   useLayoutEffect(() => {
-    const animated = hasMeasuredPillRef.current && !prefersReducedMotion
+    const hasMeasured = hasMeasuredPillRef.current
+    const animated = hasMeasured && !prefersReducedMotion
     hasMeasuredPillRef.current = true
     syncPillIndicator(animated)
-    if (animated) {
+    if (hasMeasured) {
       pillButtonRefs.current[activePillKey]?.scrollIntoView({
-        behavior: 'smooth',
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
         inline: 'nearest',
         block: 'nearest',
       })
@@ -139,11 +141,17 @@ export function GalleryView() {
 
     const wasFirstSync = isFirstViewSyncRef.current
     const modelChanged = prevSelectedModelRef.current !== selectedModel
+    const heroRequested = prevHeroRequestIdRef.current !== galleryHeroRequestId
     isFirstViewSyncRef.current = false
     prevSelectedModelRef.current = selectedModel
+    prevHeroRequestIdRef.current = galleryHeroRequestId
 
     if (galleryViewMode === 'hero') {
-      container.scrollTo({ top: 0, behavior: 'auto' })
+      if (heroRequested) {
+        scrollToPosition(container, { top: 0, behavior: 'smooth' })
+      } else {
+        container.scrollTo({ top: 0, behavior: 'auto' })
+      }
       return
     }
 
@@ -162,15 +170,11 @@ export function GalleryView() {
       return
     }
 
-    requestAnimationFrame(() => {
+    const frameId = requestAnimationFrame(() => {
       contentRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' })
     })
-  }, [galleryViewMode, selectedModel, scrollElementIntoView])
-
-  useEffect(() => {
-    if (galleryHeroRequestId === 0) return
-    scrollToPosition(scrollContainerRef.current, { top: 0, behavior: 'smooth' })
-  }, [galleryHeroRequestId, scrollToPosition])
+    return () => cancelAnimationFrame(frameId)
+  }, [galleryViewMode, galleryHeroRequestId, selectedModel, scrollElementIntoView, scrollToPosition])
 
   const scrollToContent = useCallback(() => {
     skipNextContentRestoreRef.current = true
