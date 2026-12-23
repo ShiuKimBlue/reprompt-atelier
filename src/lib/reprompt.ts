@@ -3,6 +3,8 @@ import { createAgent } from 'langchain'
 import type { ChatModelStreamEvent } from '@langchain/core/language_models/event'
 import type { PipelineStep, ModelConfig, WorkspaceImage, WorkspaceMessage, WorkspaceTextAttachmentPayload } from '@/types'
 import { ANALYZER_SYSTEM_PROMPT, PLANNER_SYSTEM_PROMPT, SYNTHESIZER_SYSTEM_PROMPT, QUICK_OPTIMIZE_SYSTEM_PROMPT, IMAGE2PROMPT_SYSTEM_PROMPT } from './prompts'
+import { hasCompleteModelConfig } from './modelConfig'
+import { createTimeoutSignal } from './timeout'
 import { isAbortError } from './testApiConnection'
 
 type AgentMessageContent = string | Array<
@@ -16,32 +18,7 @@ type AgentMessage = {
 }
 
 const AGENT_STREAM_TIMEOUT_MS = 120_000
-
-function createTimeoutSignal(signal?: AbortSignal) {
-  const controller = new AbortController()
-  let timedOut = false
-  const timeoutError = new DOMException('模型响应超时，请检查网络、API 服务或模型流式输出兼容性。', 'TimeoutError')
-  const timeoutId = setTimeout(() => {
-    timedOut = true
-    controller.abort(timeoutError)
-  }, AGENT_STREAM_TIMEOUT_MS)
-
-  const abortFromParent = () => controller.abort(signal?.reason)
-  if (signal?.aborted) abortFromParent()
-  else signal?.addEventListener('abort', abortFromParent, { once: true })
-
-  return {
-    signal: controller.signal,
-    get timedOut() {
-      return timedOut
-    },
-    timeoutError,
-    cleanup: () => {
-      clearTimeout(timeoutId)
-      signal?.removeEventListener('abort', abortFromParent)
-    },
-  }
-}
+const AGENT_STREAM_TIMEOUT_MESSAGE = '模型响应超时，请检查网络、API 服务或模型流式输出兼容性。'
 
 function createChatModel(config: ModelConfig): ChatOpenAI {
   return new ChatOpenAI({
@@ -54,10 +31,6 @@ function createChatModel(config: ModelConfig): ChatOpenAI {
 
 function createMainConfig(baseUrl: string, apiKey: string, model: string, temperature: number, showReasoning = false): ModelConfig {
   return { baseUrl, apiKey, model, temperature, showReasoning }
-}
-
-function hasCompleteModelConfig(config?: ModelConfig | null): config is ModelConfig {
-  return Boolean(config?.baseUrl.trim() && config.apiKey.trim() && config.model.trim())
 }
 
 function buildTextHistory(messages: WorkspaceMessage[]): AgentMessage[] {
@@ -195,7 +168,7 @@ async function streamAgentText(
   recursionLimit = 15
 ): Promise<string> {
   let fullContent = ''
-  const timeout = createTimeoutSignal(signal)
+  const timeout = createTimeoutSignal(AGENT_STREAM_TIMEOUT_MS, AGENT_STREAM_TIMEOUT_MESSAGE, signal)
   try {
     const run = await agent.streamEvents(
       { messages },
@@ -343,7 +316,7 @@ export async function runPipelineStream(
       systemPrompt: STEP_PROMPTS[step],
     })
 
-    const timeout = createTimeoutSignal(signal)
+    const timeout = createTimeoutSignal(AGENT_STREAM_TIMEOUT_MS, AGENT_STREAM_TIMEOUT_MESSAGE, signal)
     try {
       const run = await agent.streamEvents(
         { messages: [{ role: 'user', content: stepUserContent }] },

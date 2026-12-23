@@ -10,6 +10,7 @@ import {
   runPipelineStream,
   runQuickConversationStream,
 } from '@/lib/reprompt'
+import { hasCompleteModelConfig } from '@/lib/modelConfig'
 import { useSmoothScroll } from '@/hooks/useSmoothScroll'
 import { OutputSection } from './OutputSection'
 import { PipelineOutputSection } from './PipelineOutputSection'
@@ -103,12 +104,8 @@ function modeTitle(mode: WorkspaceMode, input: string, images: WorkspaceImage[] 
   return MODE_META[mode].title
 }
 
-function hasCompleteModelConfig(config?: ModelConfig | null): config is ModelConfig {
-  return Boolean(config?.baseUrl.trim() && config.apiKey.trim() && config.model.trim())
-}
-
 function hasCompleteMainConfig(settings: AppSettings) {
-  return Boolean(settings.baseUrl.trim() && settings.apiKey.trim() && settings.model.trim())
+  return hasCompleteModelConfig(settings)
 }
 
 function hasCompleteDeepConfig(settings: AppSettings) {
@@ -870,9 +867,9 @@ export function RepromptView() {
     isStreaming ||
     Boolean(error && (currentStep || draftPrompt || critiqueReport || finalPrompt || draftReasoning || critiqueReasoning || synthesizerReasoning))
   )
-  const analyzerThinking = hasCompleteModelConfig(settings.analyzerModel) ? settings.analyzerModel.showReasoning : settings.showReasoning
-  const plannerThinking = hasCompleteModelConfig(settings.plannerModel) ? settings.plannerModel.showReasoning : settings.showReasoning
-  const synthesizerThinking = hasCompleteModelConfig(settings.synthesizerModel) ? settings.synthesizerModel.showReasoning : settings.showReasoning
+  const analyzerThinking = getStepReasoningEnabled(settings, 'analyzer')
+  const plannerThinking = getStepReasoningEnabled(settings, 'planner')
+  const synthesizerThinking = getStepReasoningEnabled(settings, 'synthesizer')
 
   const handleRetryFailedRun = useCallback(() => {
     const payload = lastFailedRunRef.current

@@ -6,6 +6,7 @@ import { PromptResultActions } from './PromptResultActions'
 import { AssistantOutputFrame } from './AssistantOutputFrame'
 import { ExternalReasoningBlock } from './ExternalReasoningBlock'
 import { PipelineArtifactBlock } from './PipelineArtifactBlock'
+import { TextAttachmentBadge } from './TextAttachmentBadge'
 import type { WorkspaceMessage } from '@/types'
 
 interface WorkspaceMessagesProps {
@@ -13,12 +14,6 @@ interface WorkspaceMessagesProps {
   latestAssistantId?: string
   onRetryLatest?: () => void
   retrying?: boolean
-}
-
-function formatFileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes}B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)}MB`
 }
 
 function MessageImages({ message }: { message: WorkspaceMessage }) {
@@ -47,19 +42,7 @@ function MessageTextAttachments({ message }: { message: WorkspaceMessage }) {
   return (
     <div className="mb-2.5 flex flex-wrap gap-2">
       {message.attachments.map((attachment) => (
-        <div
-          key={attachment.id}
-          className="flex min-w-0 max-w-[260px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)]/50 px-3 py-2 text-xs"
-          title={`${attachment.name}${attachment.truncated ? ` · 本次使用 ${attachment.includedCharCount} / ${attachment.originalCharCount} 字符` : ''}`}
-        >
-          <FileText className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-medium text-[var(--text-primary)]">{attachment.name}</span>
-            <span className="block truncate text-[var(--text-muted)]">
-              {formatFileSize(attachment.size)} · {attachment.extension || attachment.mimeType}{attachment.truncated ? ' · 已截断' : ''}
-            </span>
-          </span>
-        </div>
+        <TextAttachmentBadge key={attachment.id} attachment={attachment} />
       ))}
     </div>
   )

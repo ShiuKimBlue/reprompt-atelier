@@ -2,6 +2,8 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { Check, FileText, ImagePlus, Sparkles, Square, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { formatFileSize } from './attachmentUtils'
+import { TextAttachmentBadge } from './TextAttachmentBadge'
 import type { WorkspaceImage, WorkspaceTextAttachmentPayload } from '@/types'
 
 interface WorkspaceComposerProps {
@@ -42,12 +44,6 @@ const SUPPORTED_TEXT_MIME_TYPES = new Set([
   'text/javascript',
   'text/typescript',
 ])
-
-function formatFileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes}B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)}KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)}MB`
-}
 
 function getExtension(fileName: string) {
   const lowerName = fileName.toLowerCase()
@@ -268,27 +264,12 @@ export function WorkspaceComposer({
       {textAttachments.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {textAttachments.map((attachment) => (
-            <div
+            <TextAttachmentBadge
               key={attachment.id}
-              className="micro-chip-enter group flex min-w-0 max-w-[260px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-xs shadow-sm"
-              title={`${attachment.name}${attachment.truncated ? ` · 本次使用 ${attachment.includedCharCount} / ${attachment.originalCharCount} 字符` : ''}`}
-            >
-              <FileText className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium text-[var(--text-primary)]">{attachment.name}</span>
-                <span className="block truncate text-[var(--text-muted)]">
-                  {formatFileSize(attachment.size)} · {attachment.extension || attachment.mimeType}{attachment.truncated ? ' · 已截断' : ''}
-                </span>
-              </span>
-              <button
-                type="button"
-                onClick={() => removeTextAttachment(attachment.id)}
-                className="rounded-full p-0.5 text-[var(--text-muted)] opacity-70 transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/45"
-                aria-label={`移除 ${attachment.name}`}
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
+              attachment={attachment}
+              variant="composer"
+              onRemove={() => removeTextAttachment(attachment.id)}
+            />
           ))}
         </div>
       )}

@@ -278,27 +278,6 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     if (nextItem) preloadImageAsset(nextItem.imageUrl)
   }, [hasMultiple, prevItem, nextItem])
 
-  // Refine natural dimensions when available (cache or metadata aspectRatio already seeded layout)
-  useEffect(() => {
-    let cancelled = false
-    const img = new Image()
-    img.onload = () => {
-      if (!cancelled && img.naturalWidth > 0 && img.naturalHeight > 0) {
-        const w = img.naturalWidth
-        const h = img.naturalHeight
-        cacheNaturalDims(item.imageUrl, w, h)
-        setImgDims((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
-      }
-    }
-    img.onerror = () => {
-      if (!cancelled) setImgError(true)
-    }
-    img.src = item.imageUrl
-    return () => {
-      cancelled = true
-    }
-  }, [item.imageUrl, retryToken])
-
   // Open: reduced-motion → open immediately; else First paint (entering) → open play
   useEffect(() => {
     if (closingRef.current || hasCompletedOpenRef.current) return

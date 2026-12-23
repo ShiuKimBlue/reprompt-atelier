@@ -55,7 +55,7 @@ function recordToSession(record: RepromptRecord): WorkspaceSession {
           reasoning: record.thinking,
           pipeline: mode === 'deep'
             ? {
-                draftPrompt: record.draftPrompt || record.thinking || '',
+                draftPrompt: record.draftPrompt || '',
                 critiqueReport: record.critiqueReport || '',
                 finalPrompt: record.finalPrompt || record.optimizedPrompt,
                 draftReasoning: record.draftReasoning || '',
@@ -74,6 +74,14 @@ function isActiveWorkspaceSession(session: LegacyWorkspaceSession): session is W
 }
 
 function migrateRepromptState(state: unknown): Pick<RepromptState, 'records' | 'currentRecordId' | 'sessions' | 'currentSessionId'> {
+  if (!state || typeof state !== 'object') {
+    return {
+      records: [],
+      currentRecordId: null,
+      sessions: [],
+      currentSessionId: null,
+    }
+  }
   const legacy = state as LegacyRepromptState
   const records = legacy.records ?? []
   const sessions = legacy.sessions && legacy.sessions.length > 0

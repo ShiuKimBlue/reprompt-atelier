@@ -45,20 +45,14 @@ const tabs: { id: TabId; icon: typeof Sparkles; label: string; tooltip: string }
   { id: 'github', icon: Home, label: '魔法屋', tooltip: '访问我的魔力小屋' },
 ]
 
-const workspaceModes: { mode: WorkspaceMode; icon: typeof Zap; label: string; color: string }[] = [
-  { mode: 'quick', icon: Zap, label: '快速优化', color: 'text-amber-500' },
-  { mode: 'deep', icon: Layers, label: '深度优化', color: 'text-emerald-500' },
-  { mode: 'image2prompt', icon: Image, label: '图转提示', color: 'text-sky-500' },
-]
-
-const settingsModes: { mode: SettingsMode; icon: typeof Zap; label: string; color: string }[] = [
+const modeMenuItems: { mode: WorkspaceMode; icon: typeof Zap; label: string; color: string }[] = [
   { mode: 'quick', icon: Zap, label: '快速优化', color: 'text-amber-500' },
   { mode: 'deep', icon: Layers, label: '深度优化', color: 'text-emerald-500' },
   { mode: 'image2prompt', icon: Image, label: '图转提示', color: 'text-sky-500' },
 ]
 
 function getWorkspaceMeta(mode: WorkspaceMode) {
-  return workspaceModes.find((item) => item.mode === mode) ?? workspaceModes[0]
+  return modeMenuItems.find((item) => item.mode === mode) ?? modeMenuItems[0]
 }
 
 type ModeMenuItem = { mode: SettingsMode; icon: typeof Zap; label: string; color: string }
@@ -391,7 +385,7 @@ export function Sidebar() {
                 {tab.id === 'reprompt' && (
                   <ModeSubmenu
                     open={activeTab === 'reprompt' && (isDesktopExpanded || mobileSidebarOpen)}
-                    items={workspaceModes}
+                    items={modeMenuItems}
                     activeMode={currentWorkspaceMode}
                     onModeClick={(mode) => handleWorkspaceModeClick(mode)}
                   />
@@ -400,7 +394,7 @@ export function Sidebar() {
                 {tab.id === 'settings' && (
                   <ModeSubmenu
                     open={activeTab === 'settings' && (isDesktopExpanded || mobileSidebarOpen)}
-                    items={settingsModes}
+                    items={modeMenuItems}
                     activeMode={activeSettingsMode}
                     onModeClick={(mode) => handleSettingsModeClick(mode)}
                   />

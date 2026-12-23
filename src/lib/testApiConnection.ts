@@ -1,4 +1,5 @@
 import { ChatOpenAI } from '@langchain/openai'
+import { createTimeoutSignal } from './timeout'
 import type { ModelConfig } from '@/types'
 
 export type ConnectionStatus = 'idle' | 'checking' | 'success' | 'failed' | 'cancelled'
@@ -81,31 +82,6 @@ export function isAbortError(error: unknown): boolean {
   return (error as { name?: string })?.name === 'AbortError'
 }
 
-function createTimeoutSignal(parentSignal?: AbortSignal) {
-  const controller = new AbortController()
-  let timedOut = false
-  const timeoutError = new DOMException('请求超时', 'TimeoutError')
-  const timeoutId = window.setTimeout(() => {
-    timedOut = true
-    controller.abort(timeoutError)
-  }, TEST_TIMEOUT_MS)
-  const abortFromParent = () => controller.abort(parentSignal?.reason)
-
-  if (parentSignal?.aborted) abortFromParent()
-  else parentSignal?.addEventListener('abort', abortFromParent, { once: true })
-
-  return {
-    signal: controller.signal,
-    get timedOut() {
-      return timedOut
-    },
-    cleanup() {
-      clearTimeout(timeoutId)
-      parentSignal?.removeEventListener('abort', abortFromParent)
-    },
-  }
-}
-
 function classifyConnectionError(error: unknown): ConnectionResult {
   const elapsed = (error as { elapsedMs?: number })?.elapsedMs
   const status = (error as { status?: number })?.status
@@ -129,7 +105,7 @@ export async function testApiConnection(config: ModelConfig, { mode = 'text', si
   if (invalidConfig) return invalidConfig
 
   const startedAt = performance.now()
-  const timeout = createTimeoutSignal(parentSignal)
+  const timeout = createTimeoutSignal(TEST_TIMEOUT_MS, '请求超时', parentSignal)
   try {
     const model = new ChatOpenAI({
       model: config.model,

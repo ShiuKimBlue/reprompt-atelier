@@ -37,10 +37,17 @@ interface LegacySettingsState extends Partial<SettingsState> {
 }
 
 function migrateLegacySettings(state: unknown): SettingsState {
+  if (!state || typeof state !== 'object') return { ...DEFAULT_SETTINGS } as SettingsState
   const settings = state as LegacySettingsState
+  const cleaned: Partial<LegacySettingsState> = {}
+  for (const [key, value] of Object.entries(settings)) {
+    if (value !== undefined && value !== null) {
+      (cleaned as Record<string, unknown>)[key] = value
+    }
+  }
   const next = {
     ...DEFAULT_SETTINGS,
-    ...settings,
+    ...cleaned,
     plannerPrompt: settings.plannerPrompt ?? settings.planerPrompt ?? DEFAULT_SETTINGS.plannerPrompt,
     analyzerModel: settings.analyzerModel ?? DEFAULT_SETTINGS.analyzerModel,
     plannerModel: settings.plannerModel ?? settings.planerModel ?? DEFAULT_SETTINGS.plannerModel,

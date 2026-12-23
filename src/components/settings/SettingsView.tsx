@@ -31,6 +31,7 @@ import {
 } from 'lucide-react'
 import { ANALYZER_SYSTEM_PROMPT, PLANNER_SYSTEM_PROMPT, SYNTHESIZER_SYSTEM_PROMPT, QUICK_OPTIMIZE_SYSTEM_PROMPT, IMAGE2PROMPT_SYSTEM_PROMPT } from '@/lib/prompts'
 import { testApiConnection, fingerprintModelConfig, SUCCESS_AUTO_RESET_MS, type ConnectionStatus, type ConnectionTestMode } from '@/lib/testApiConnection'
+import { hasCompleteModelConfig } from '@/lib/modelConfig'
 import type { ModelConfig, SettingsMode } from '@/types'
 
 const EMPTY_MODEL_CONFIG: ModelConfig = { baseUrl: '', apiKey: '', model: '', temperature: 0.4, showReasoning: false }
@@ -55,10 +56,6 @@ const MODE_META: Record<SettingsMode, { icon: typeof Zap; title: string; descrip
     description: '用支持图片输入的多模态模型，从图像反推出可复用的生图提示词。',
     personalityDescription: '根据图片和文字补充反推出生图提示词',
   },
-}
-
-function hasCompleteConfig(config: Pick<ModelConfig, 'baseUrl' | 'apiKey' | 'model'>): boolean {
-  return Boolean(config.baseUrl.trim() && config.apiKey.trim() && config.model.trim())
 }
 
 function getModelConfigStatus(config: ModelConfig): 'empty' | 'partial' | 'complete' {
@@ -184,6 +181,11 @@ export function SettingsView() {
   const [expandedPanel, setExpandedPanel] = useState<PromptPanelId | null>(defaultPromptPanelForMode(activeSettingsMode))
   const [expandedModelPanel, setExpandedModelPanel] = useState<ModelPanelId | null>(defaultModelPanelForMode(activeSettingsMode))
 
+  const resetExpandedPanelsForMode = useCallback((mode: SettingsMode) => {
+    setExpandedPanel(defaultPromptPanelForMode(mode))
+    setExpandedModelPanel(defaultModelPanelForMode(mode))
+  }, [])
+
   useEffect(() => {
     activeModeRef.current = activeSettingsMode
     modeIndexRef.current = MODE_ORDER.indexOf(activeSettingsMode)
@@ -193,12 +195,11 @@ export function SettingsView() {
   useEffect(() => {
     queueMicrotask(() => {
       pageRef.current?.scrollTo({ top: 0 })
-      setExpandedPanel(defaultPromptPanelForMode(activeSettingsMode))
-      setExpandedModelPanel(defaultModelPanelForMode(activeSettingsMode))
+      resetExpandedPanelsForMode(activeSettingsMode)
       resetOverscrollState(overscrollRef.current)
       setEdgePull(0)
     })
-  }, [activeSettingsMode])
+  }, [activeSettingsMode, resetExpandedPanelsForMode])
 
   const [form, setForm] = useState({
     baseUrl: settings.baseUrl,
@@ -225,7 +226,7 @@ export function SettingsView() {
   const meta = MODE_META[activeSettingsMode]
   const ModeIcon = meta.icon
   const pullProgress = Math.min(1, Math.abs(edgePull) / OVERSCROLL_MAX_PULL)
-  const hasCompleteMainBrain = hasCompleteConfig(settings)
+  const hasCompleteMainBrain = hasCompleteModelConfig(settings)
 
   const pageMotionStyle = (() => {
     if (prefersReducedMotion) {
@@ -414,8 +415,7 @@ export function SettingsView() {
       pendingTargetModeRef.current = null
       setSettingsMode(nextMode)
       pageRef.current?.scrollTo({ top: 0 })
-      setExpandedPanel(defaultPromptPanelForMode(nextMode))
-      setExpandedModelPanel(defaultModelPanelForMode(nextMode))
+      resetExpandedPanelsForMode(nextMode)
       // Enter from the opposite side of the exit
       setTransitionPhase('entering')
       // Paint start pose, then release to idle so CSS can settle into place
@@ -432,7 +432,7 @@ export function SettingsView() {
         wheelLockRef.current = false
       }, Math.max(OVERSCROLL_LOCK_MS, exitMs + enterMs + 80))
     }, exitMs)
-  }, [clearIdleSnap, setExpandedModelPanel, setExpandedPanel, setSettingsMode])
+  }, [clearIdleSnap, resetExpandedPanelsForMode, setSettingsMode])
 
   useEffect(() => {
     setSettingsSwitchHandler((nextMode) => {
@@ -747,9 +747,15 @@ export function SettingsView() {
                 : '配置当前模式使用的模型 API'}
             />
             {activeSettingsMode === 'quick' && (
-              <QuickBrainFields
-                form={form}
-                updateField={updateField}
+              <ModelConfigFields
+                value={{
+                  baseUrl: form.baseUrl,
+                  apiKey: form.apiKey,
+                  model: form.model,
+                  temperature: form.temperature,
+                  showReasoning: form.showReasoning,
+                }}
+                onChange={(next) => setForm((prev) => ({ ...prev, ...next }))}
                 showApiKey={Boolean(showApiKeys.quick)}
                 onToggleApiKey={() => toggleApiKeyVisibility('quick')}
               />
@@ -882,57 +888,6 @@ interface SettingsForm {
 }
 
 type UpdateField = <K extends keyof SettingsForm>(key: K, value: SettingsForm[K]) => void
-
-function QuickBrainFields({
-  form,
-  updateField,
-  showApiKey,
-  onToggleApiKey,
-}: {
-  form: SettingsForm
-  updateField: UpdateField
-  showApiKey: boolean
-  onToggleApiKey: () => void
-}) {
-  const idPrefix = useId()
-  const baseUrlId = `${idPrefix}-base-url`
-  const apiKeyId = `${idPrefix}-api-key`
-  const modelId = `${idPrefix}-model`
-
-  return (
-    <div className="space-y-3">
-      <FieldRow label="Base URL" htmlFor={baseUrlId}>
-        <Input
-          id={baseUrlId}
-          value={form.baseUrl}
-          onChange={(e) => updateField('baseUrl', e.target.value)}
-          placeholder="填写 API 地址"
-          className="bg-[var(--bg-input)] border-[var(--border-color)]"
-        />
-      </FieldRow>
-      <FieldRow label="API Key" htmlFor={apiKeyId}>
-        <ApiKeyInput
-          id={apiKeyId}
-          value={form.apiKey}
-          visible={showApiKey}
-          onChange={(apiKey) => updateField('apiKey', apiKey)}
-          onToggleVisible={onToggleApiKey}
-        />
-      </FieldRow>
-      <FieldRow label="Model" htmlFor={modelId}>
-        <Input
-          id={modelId}
-          value={form.model}
-          onChange={(e) => updateField('model', e.target.value)}
-          placeholder="填写模型名称"
-          className="bg-[var(--bg-input)] border-[var(--border-color)]"
-        />
-      </FieldRow>
-      <TemperatureField value={form.temperature} onChange={(value) => updateField('temperature', value)} />
-      <ReasoningSwitch checked={form.showReasoning} onChange={(checked) => updateField('showReasoning', checked)} />
-    </div>
-  )
-}
 
 function renderDeepBrains({
   form,
