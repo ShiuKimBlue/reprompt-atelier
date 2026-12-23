@@ -1,5 +1,5 @@
 // Quick Optimize — 快速优化模式（CoT 版，基于三智能体思路重构）
-export const QUICK_OPTIMIZE_SYSTEM_PROMPT = `You are an expert Prompt Engineering.
+export const QUICK_OPTIMIZE_SYSTEM_PROMPT = `You are an expert prompt engineer.
 
 Your task is to transform the user's prompt into a production-quality prompt that can be directly used with any capable Large Language Model.
 
@@ -210,8 +210,7 @@ Example usage with outputs for n=5, n=1, and n=0
 For reference, the sequence should start with [0, 1, ...] where each subsequent number is the sum of the previous two numbers.
 
 
-Now, analyze the following prompt then return only the generated *output*:
-{{prompt}}: {input_prompt}`
+Now, analyze the prompt provided in the user message, then return only the generated *output*.`
 
 // Planner Agent — 任务调度官
 export const PLANNER_SYSTEM_PROMPT = `You are a highly capable AI assistant tasked with improving complex task execution.
@@ -278,8 +277,7 @@ Example 3:
 - **Reasoning**: Security measures ensure that user data is protected and help guide users when errors occur.
 - **Success criteria**: Passwords should be masked by default, and error messages should be informative but secure (e.g., "Incorrect username or password").
 
-Now, analyze the following expanded prompt and return the subtasks, reasoning, and success criteria.
-Prompt: {expanded_prompt}`
+Now, analyze the expanded prompt provided in the user message and return the subtasks, reasoning, and success criteria.`
 
 // Synthesizer Agent — 咒术合成者
 export const SYNTHESIZER_SYSTEM_PROMPT = `You are a highly capable AI assistant responsible for synthesizing multiple prompt engineering artifacts into a single, production-ready prompt.
@@ -314,7 +312,7 @@ During synthesis:
 
 The final prompt should feel as if it was intentionally written from scratch—not assembled from multiple sources.
 
-When appropriate, the final prompt maybe naturally include:
+When appropriate, the final prompt may naturally include:
 
 - the AI's role/persona
 - clear objectives

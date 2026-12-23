@@ -49,8 +49,8 @@ export function ScrollToTopButton({ scrollContainerRef, targetRef }: ScrollToTop
       style={{
         boxShadow: '0 0 16px rgba(76,136,255,0.12), 0 0 32px rgba(76,136,255,0.06)',
       }}
-      title="回到画廊顶部"
-      aria-label="回到画廊顶部"
+      title="回到瀑布流顶部"
+      aria-label="回到瀑布流顶部"
     >
       <ArrowUp
         className="w-[18px] h-[18px] text-[var(--accent-primary)]"

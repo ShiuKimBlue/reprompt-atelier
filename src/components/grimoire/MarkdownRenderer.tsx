@@ -228,12 +228,8 @@ function createComponents(
             href={href}
             className="text-[var(--accent-primary)] hover:underline cursor-pointer"
             onClick={(event) => {
-              if (onNavigate(fileId)) {
-                event.preventDefault()
-                return
-              }
               event.preventDefault()
-              window.open(href, '_blank', 'noopener,noreferrer')
+              onNavigate(fileId)
             }}
           >
             {children}

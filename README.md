@@ -12,8 +12,8 @@
 **Reprompt** — Turn a rough idea into a sharper prompt. Choose a fast pass, a three-specialist forge, or image-to-prompt.  
 **工作台** — 把一个粗糙想法锻造成更锋利的提示词。想快一点、想让三位术师协作，或者想从图里反推提示词，都行。
 
-**Grimoire** — The complete craft of prompting, mapped across 15 chapters and 133 pages.  
-**魔导书** — 提示词工程的完整知识体系，15 章、133 页，我是真的试图教会你（笑）。
+**Grimoire** — The complete craft of prompting, mapped across 15 chapters and 132 pages.  
+**魔导书** — 提示词工程的完整知识体系，15 章、132 页，我是真的试图教会你（笑）。
 
 **Gallery** — A curated waterfall display of nearly 100 artworks, with every prompt fully exposed. Steal the incantation, learn the craft.  
 **咒术画廊** — 精选近百件艺术作品以瀑布流展示，对应的提示词也毫无保留地呈现给你，实践出真知，想复现可直接带走。
@@ -53,8 +53,8 @@ Watch them think. Hit stop whenever you want. Local session history stays in you
 Complete prompt engineering knowledge base translated from [promptingguide.ai](https://www.promptingguide.ai):  
 从 [promptingguide.ai](https://www.promptingguide.ai) 翻译的完整提示词工程知识库：
 
-- 15 chapters, 93 sections, 133 pages, 137 illustrations  
-  15 个章节、93 个小节、133 页、137 张插图
+- 15 chapters, 93 sections, 132 pages, 137 illustrations  
+  15 个章节、93 个小节、132 页、137 张插图
 
 - Prompt Hub: 12 categories, 24 practical examples (classification, Q&A, reasoning, creative tasks)  
   Prompt Hub：12 个分类、24 个实用案例（分类、问答、推理、创意任务）
@@ -95,8 +95,8 @@ Everything stays on your machine. We never see your keys. Requests go directly t
 
 **Prerequisites / 前置要求**
 
-Node.js 18+ and access to an OpenAI-compatible API  
-Node.js 18+，以及可用的 OpenAI 兼容 API 服务
+Node.js 20.19+ (or 22.13+) and access to an OpenAI-compatible API  
+Node.js 20.19+（或 22.13+），以及可用的 OpenAI 兼容 API 服务
 
 **Install & Run / 安装与运行**
 
@@ -161,10 +161,10 @@ When you click "Run Deep Optimize":
    - What's the intent? What's missing? What's unclear?  
      意图是什么？缺少什么？哪里不清楚？
 
-2. **Planner** reviews the analysis and designs improvements:  
-   **任务调度官**审查分析并设计改进：
-   - Add context here. Remove ambiguity there. Reorder for clarity.  
-     这里添加上下文，那里消除歧义。重新排序，提高清晰度。
+2. **Planner** reviews the expanded prompt and structures execution:  
+   **任务调度官**基于扩展后的提示词进行执行规划：
+   - Decomposes subtasks, adds step-by-step reasoning, and defines success criteria.  
+     拆解子任务、补充链式推理步骤，并明确每一步的成功标准。
 
 3. **Synthesizer** executes the plan and rewrites:  
    **咒术合成者**执行计划并重写：
@@ -189,14 +189,14 @@ src/
 │   └── ui/            # shadcn/ui components
 ├── stores/            # Zustand state (4 stores)
 ├── data/
-│   ├── gallery/       # 56 artworks metadata
+│   ├── gallery/       # 57 artworks metadata
 │   └── grimoire/      # Knowledge base index
 └── lib/               # LangChain agents, utilities
 
 public/
-├── data/grimoire/chapters/  # 133 pages
+├── data/grimoire/chapters/  # 132 pages
 └── images/
-    ├── gallery/             # 56 artworks
+    ├── gallery/             # 57 artworks
     └── grimoire/            # 137 illustrations
 ```
 
