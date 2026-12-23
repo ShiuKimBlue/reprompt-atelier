@@ -75,49 +75,96 @@ function normalizeGrimoireFileId(href: string): string {
     .replace(/\/+$/, '')
 }
 
+interface HastNode {
+  type?: string
+  tagName?: string
+  value?: string
+  properties?: Record<string, unknown>
+  children?: HastNode[]
+}
+
+function isHastNode(value: unknown): value is HastNode {
+  return typeof value === 'object' && value !== null
+}
+
+function extractHastText(node: HastNode): string {
+  if (node.type === 'text' && typeof node.value === 'string') return node.value
+  if (Array.isArray(node.children)) return node.children.map(extractHastText).join('')
+  return ''
+}
+
+function rehypeHeadingIds() {
+  return (tree: unknown) => {
+    if (!isHastNode(tree)) return
+
+    let counter = 0
+    const seenIds = new Set<string>()
+
+    const nextFallbackId = (): string => {
+      let id: string
+      do {
+        counter++
+        id = `heading-${counter}`
+      } while (seenIds.has(id))
+      seenIds.add(id)
+      return id
+    }
+
+    const createHeadingId = (node: HastNode): string => {
+      const text = extractHastText(node)
+      const base = text ? slugify(text) : ''
+      if (!base) return nextFallbackId()
+
+      if (!seenIds.has(base)) {
+        seenIds.add(base)
+        return base
+      }
+      let id = `${base}-2`
+      let n = 3
+      while (seenIds.has(id)) { id = `${base}-${n++}` }
+      seenIds.add(id)
+      return id
+    }
+
+    const walk = (node: HastNode) => {
+      if (
+        node.type === 'element' &&
+        (node.tagName === 'h1' || node.tagName === 'h2' || node.tagName === 'h3')
+      ) {
+        node.properties = {
+          ...node.properties,
+          id: createHeadingId(node),
+        }
+      }
+      if (Array.isArray(node.children)) {
+        for (const child of node.children) {
+          walk(child)
+        }
+      }
+    }
+
+    walk(tree)
+  }
+}
+
+const REMARK_PLUGINS = [remarkGfm]
+const REHYPE_PLUGINS = [rehypeHeadingIds]
+
 function createComponents(
   onNavigate: ((fileId: string) => boolean) | undefined,
   scrollElementIntoView: (el: HTMLElement | null | undefined, options?: ScrollIntoViewOptions) => void
 ): Components {
-  let counter = 0
-  const seenIds = new Set<string>()
-
-  function nextFallbackId(): string {
-    let id: string
-    do {
-      counter++
-      id = `heading-${counter}`
-    } while (seenIds.has(id))
-    seenIds.add(id)
-    return id
-  }
-
-  function createHeadingId(children: React.ReactNode): string {
-    const text = extractText(children)
-    const base = text ? slugify(text) : ''
-    if (!base) return nextFallbackId()
-
-    if (!seenIds.has(base)) {
-      seenIds.add(base)
-      return base
-    }
-    let id = `${base}-2`
-    let n = 3
-    while (seenIds.has(id)) { id = `${base}-${n++}` }
-    seenIds.add(id)
-    return id
-  }
   return {
     h1: ({ children, ...props }) => (
-      <h1 id={createHeadingId(children)} className="text-2xl font-bold mb-4 text-[var(--text-primary)]" {...props}>{children}</h1>
+      <h1 className="text-2xl font-bold mb-4 text-[var(--text-primary)]" {...props}>{children}</h1>
     ),
     h2: ({ children, ...props }) => (
-      <h2 id={createHeadingId(children)} className="text-xl font-semibold mt-6 mb-3 text-[var(--text-primary)] border-b border-[var(--border-color)] pb-2" {...props}>
+      <h2 className="text-xl font-semibold mt-6 mb-3 text-[var(--text-primary)] border-b border-[var(--border-color)] pb-2" {...props}>
         {children}
       </h2>
     ),
     h3: ({ children, ...props }) => (
-      <h3 id={createHeadingId(children)} className="text-lg font-semibold mt-4 mb-2 text-[var(--text-primary)]" {...props}>{children}</h3>
+      <h3 className="text-lg font-semibold mt-4 mb-2 text-[var(--text-primary)]" {...props}>{children}</h3>
     ),
     p: ({ children }) => (
       <p className="text-sm leading-relaxed text-[var(--text-secondary)] mb-3">{children}</p>
@@ -157,7 +204,14 @@ function createComponents(
             href={href}
             className="text-[var(--accent-primary)] hover:underline"
             onClick={(event) => {
-              const target = document.getElementById(href.slice(1))
+              const rawId = href.slice(1)
+              let decodedId: string
+              try {
+                decodedId = decodeURIComponent(rawId)
+              } catch {
+                decodedId = rawId
+              }
+              const target = document.getElementById(decodedId) ?? document.getElementById(rawId)
               if (!target) return
               event.preventDefault()
               scrollElementIntoView(target, { behavior: 'smooth', block: 'start' })
@@ -230,10 +284,13 @@ function createComponents(
 
 export const MarkdownRenderer = React.memo(function MarkdownRenderer({ content, onNavigate }: MarkdownRendererProps) {
   const { scrollElementIntoView } = useSmoothScroll()
-  const components = createComponents(onNavigate, scrollElementIntoView)
+  const components = React.useMemo(
+    () => createComponents(onNavigate, scrollElementIntoView),
+    [onNavigate, scrollElementIntoView]
+  )
 
   return (
-    <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+    <ReactMarkdown remarkPlugins={REMARK_PLUGINS} rehypePlugins={REHYPE_PLUGINS} components={components}>
       {content}
     </ReactMarkdown>
   )

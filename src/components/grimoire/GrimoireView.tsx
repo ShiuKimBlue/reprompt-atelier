@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useGrimoireStore } from '@/stores/useGrimoireStore'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import { getFocusableElements } from '@/lib/focusable'
 import { ChapterNav } from './ChapterNav'
 import { ChapterContent } from './ChapterContent'
 import { GrimoireHero } from './GrimoireHero'
@@ -74,10 +75,7 @@ export function GrimoireView() {
     const focusDrawer = () => {
       const panel = drawerPanelRef.current
       if (!panel) return
-      const focusable = panel.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      )
-      focusable[0]?.focus()
+      getFocusableElements(panel)[0]?.focus()
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -87,11 +85,7 @@ export function GrimoireView() {
         return
       }
       if (event.key !== 'Tab' || !drawerPanelRef.current) return
-      const focusable = Array.from(
-        drawerPanelRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      ).filter((el) => !el.hasAttribute('aria-hidden'))
+      const focusable = getFocusableElements(drawerPanelRef.current)
       if (focusable.length === 0) return
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
@@ -198,6 +192,7 @@ export function GrimoireView() {
           aria-modal="true"
           aria-label="章节目录"
           aria-hidden={!navDrawerOpen}
+          inert={!navDrawerOpen}
           className={`fixed inset-y-0 left-0 z-[56] flex w-[min(17rem,85vw)] max-w-[85vw] flex-col bg-[var(--bg-sidebar)] shadow-xl lg:hidden ${
             navDrawerOpen ? 'translate-x-0 opacity-100' : 'pointer-events-none -translate-x-full opacity-0'
           }`}

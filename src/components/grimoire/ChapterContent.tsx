@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { RotateCcw, BookOpen, ChevronRight, ChevronLeft, Footprints, Clock, PanelLeft } from 'lucide-react'
 import { useGrimoireStore } from '@/stores/useGrimoireStore'
 import { useSmoothScroll } from '@/hooks/useSmoothScroll'
+import { isAbortError } from '@/lib/testApiConnection'
 import { MarkdownRenderer } from './MarkdownRenderer'
 import { TableOfContents } from './TableOfContents'
 import type { GrimoireChapter } from '@/types'
@@ -180,9 +181,14 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
     fetch(`/data/grimoire/chapters/${fileId}.md`, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`加载失败 (${res.status})`)
+        const contentType = res.headers.get('content-type') ?? ''
+        if (contentType.includes('text/html')) {
+          throw new Error('章节文件不存在或返回了异常页面')
+        }
         return res.text()
       })
       .then((text) => {
+        if (controller.signal.aborted) return
         if (exitTimerRef.current) {
           clearTimeout(exitTimerRef.current)
           exitTimerRef.current = null
@@ -218,7 +224,7 @@ export function ChapterContent({ chapters, chapterId, sectionId, subSectionId, o
         scrollToPositionRef.current(contentRef.current, { top: 0, behavior: 'auto' })
       })
       .catch((err) => {
-        if (err.name === 'AbortError') return
+        if (controller.signal.aborted || isAbortError(err)) return
         if (exitTimerRef.current) {
           clearTimeout(exitTimerRef.current)
           exitTimerRef.current = null

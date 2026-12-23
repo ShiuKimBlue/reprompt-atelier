@@ -696,6 +696,16 @@ code {
   margin: 0;
   padding: 0;
 }
+/* Fenced code blocks (including those without a language tag) must never inherit inline chip styling */
+pre > code {
+  display: block;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
 
 /* Scrollbar — stable gutter prevents layout shift between pages */
 .h-full.overflow-y-auto {
