@@ -260,9 +260,8 @@ export async function runPipelineStream(
     planner: '任务调度官',
     synthesizer: '咒术合成者',
   }
-  const fallbackConfig = hasCompleteModelConfig(createMainConfig(baseUrl, apiKey, model, temperature))
-    ? createMainConfig(baseUrl, apiKey, model, temperature)
-    : null
+  const mainConfig = createMainConfig(baseUrl, apiKey, model, temperature)
+  const fallbackConfig = hasCompleteModelConfig(mainConfig) ? mainConfig : null
 
   const resolveStepModel = (step: PipelineStep): ChatOpenAI => {
     const override = perAgentModels?.[step]

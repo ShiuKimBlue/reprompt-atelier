@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export interface GrimoireRecentItem {
+interface GrimoireRecentItem {
   chapterId: string
   sectionId: string | null
   subSectionId: string | null

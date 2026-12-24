@@ -1,4 +1,4 @@
-export interface TimeoutSignalHandle {
+interface TimeoutSignalHandle {
   signal: AbortSignal
   readonly timedOut: boolean
   timeoutError: DOMException

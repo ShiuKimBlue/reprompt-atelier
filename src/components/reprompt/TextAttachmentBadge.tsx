@@ -23,7 +23,7 @@ export function TextAttachmentBadge({
     <div
       className={
         variant === 'composer'
-          ? 'micro-chip-enter group flex min-w-0 max-w-[260px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-xs shadow-sm'
+          ? 'micro-chip-enter flex min-w-0 max-w-[260px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-xs shadow-sm'
           : 'flex min-w-0 max-w-[260px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)]/50 px-3 py-2 text-xs'
       }
       title={title}

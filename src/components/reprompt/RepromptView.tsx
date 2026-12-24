@@ -104,12 +104,15 @@ function modeTitle(mode: WorkspaceMode, input: string, images: WorkspaceImage[] 
   return MODE_META[mode].title
 }
 
-function hasCompleteMainConfig(settings: AppSettings) {
-  return hasCompleteModelConfig(settings)
-}
-
 function hasCompleteDeepConfig(settings: AppSettings) {
-  return hasCompleteMainConfig(settings) || (
+  const mainConfig: ModelConfig = {
+    baseUrl: settings.baseUrl,
+    apiKey: settings.apiKey,
+    model: settings.model,
+    temperature: settings.temperature,
+    showReasoning: settings.showReasoning,
+  }
+  return hasCompleteModelConfig(mainConfig) || (
     hasCompleteModelConfig(settings.analyzerModel) &&
     hasCompleteModelConfig(settings.plannerModel) &&
     hasCompleteModelConfig(settings.synthesizerModel)

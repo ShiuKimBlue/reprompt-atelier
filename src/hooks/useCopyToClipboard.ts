@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export type CopyStatus = 'idle' | 'copied' | 'failed'
+type CopyStatus = 'idle' | 'copied' | 'failed'
 
 export function useCopyToClipboard(resetDelayMs = 2000) {
   const [status, setStatus] = useState<CopyStatus>('idle')
@@ -63,8 +63,6 @@ export function useCopyToClipboard(resetDelayMs = 2000) {
 
   return {
     status,
-    copied: status === 'copied',
-    failed: status === 'failed',
     copy,
     reset,
   }

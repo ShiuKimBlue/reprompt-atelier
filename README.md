@@ -65,9 +65,11 @@ Complete prompt engineering knowledge base translated from [promptingguide.ai](h
 Three-level navigation, reading progress tracking, searchable content.  
 三级导航、阅读进度追踪、可搜索内容。
 
+![Grimoire](./grimoire.png)
+
 ### 🎨 Gallery / 咒术画廊
 
-Nearly 100 AI artworks and complete prompts, from:
+Nearly 100 AI artworks and complete prompts, from:  
 近百件 AI 作品及完整提示词，来自：
 
 - GPT Image 2  
@@ -77,6 +79,8 @@ Nearly 100 AI artworks and complete prompts, from:
 
 Masonry waterfall layout. Filter by model. Click to view in cinematic lightbox. Copy prompts instantly.  
 瀑布流布局，可按模型筛选作品。点击图片即可在电影级灯箱中查看高清原图，还能一键复制随手带走你心仪的提示词。
+
+![Gallery](./gallery.png)
 
 ### ⚙️ Settings / 核心设定
 
@@ -88,6 +92,8 @@ Your agents, your rules: shape their system prompts or roll with the defaults.
 
 Everything stays on your machine. We never see your keys. Requests go directly to the API endpoint you configure.  
 一切留在你的机器上。我们看不到你的密钥。请求只会直接发往你自行配置的 API 端点。
+
+![Settings](./settings.png)
 
 ---
 
@@ -186,7 +192,9 @@ src/
 │   ├── gallery/       # AI artwork gallery
 │   ├── settings/      # API & persona config
 │   ├── github/        # Open source credits
-│   └── ui/            # shadcn/ui components
+│   ├── layout/        # Sidebar / MainContent shell
+│   ├── ui/            # shadcn/ui components
+│   └── ErrorBoundary.tsx
 ├── stores/            # Zustand state (4 stores)
 ├── data/
 │   ├── gallery/       # 57 artworks metadata
@@ -214,7 +222,6 @@ Uploaded images (Image to Prompt) are forgotten the moment you close the tab. We
 上传的图片（图转提示）在你关掉标签页的瞬间就被遗忘。我们只记住文件名，但仅在历史记录里显示。
 
 ---
-
 
 ## Roadmap / 路线图
 
