@@ -1,6 +1,9 @@
-import { forwardRef, useState, useCallback } from 'react'
+import { forwardRef, useState, useCallback, useRef, useEffect } from 'react'
 import { ImageOff } from 'lucide-react'
+import { preloadImageAsset } from '@/lib/galleryImageCache'
 import type { PromptItem } from '@/types'
+
+const PREFETCH_HOVER_DELAY_MS = 120
 
 interface GalleryCardProps {
   item: PromptItem
@@ -17,13 +20,33 @@ function toCssAspectRatio(aspectRatio: string): string | undefined {
 
 export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
   ({ item, onClick }, ref) => {
+    const [thumbFailed, setThumbFailed] = useState(false)
     const [imgError, setImgError] = useState(false)
+    const prefetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const cssAspectRatio = toCssAspectRatio(item.aspectRatio)
 
+    const cancelPrefetch = useCallback(() => {
+      if (prefetchTimerRef.current) {
+        clearTimeout(prefetchTimerRef.current)
+        prefetchTimerRef.current = null
+      }
+    }, [])
+
+    const schedulePrefetch = useCallback(() => {
+      cancelPrefetch()
+      prefetchTimerRef.current = setTimeout(() => {
+        prefetchTimerRef.current = null
+        preloadImageAsset(item.imageUrl)
+      }, PREFETCH_HOVER_DELAY_MS)
+    }, [cancelPrefetch, item.imageUrl])
+
+    useEffect(() => cancelPrefetch, [cancelPrefetch])
+
     const handleClick = useCallback((e: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>) => {
+      cancelPrefetch()
       const rect = e.currentTarget.getBoundingClientRect()
       onClick(item, rect)
-    }, [item, onClick])
+    }, [cancelPrefetch, item, onClick])
 
     const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -31,6 +54,16 @@ export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
         handleClick(e)
       }
     }, [handleClick])
+
+    const handleImageError = useCallback(() => {
+      if (!thumbFailed && item.thumbnailUrl && item.thumbnailUrl !== item.imageUrl) {
+        setThumbFailed(true)
+        return
+      }
+      setImgError(true)
+    }, [item.imageUrl, item.thumbnailUrl, thumbFailed])
+
+    const displaySrc = thumbFailed || !item.thumbnailUrl ? item.imageUrl : item.thumbnailUrl
 
     return (
       <div
@@ -41,6 +74,12 @@ export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
         className="group rounded-xl overflow-clip cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]"
         onClick={handleClick}
         onKeyDown={handleKeyDown}
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') schedulePrefetch()
+        }}
+        onPointerLeave={cancelPrefetch}
+        onFocus={schedulePrefetch}
+        onBlur={cancelPrefetch}
       >
         {imgError ? (
           <div className="flex min-h-[180px] flex-col items-center justify-center gap-2 border border-[var(--border-color)] bg-[var(--bg-input)] px-4 py-8 text-center">
@@ -50,12 +89,13 @@ export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
           </div>
         ) : (
           <img
-            src={item.imageUrl}
+            src={displaySrc}
             alt={`${item.title}，模型 ${item.model}`}
             loading="lazy"
+            decoding="async"
             className="interactive-media block w-full h-auto"
             style={cssAspectRatio ? { aspectRatio: cssAspectRatio } : undefined}
-            onError={() => setImgError(true)}
+            onError={handleImageError}
           />
         )}
       </div>

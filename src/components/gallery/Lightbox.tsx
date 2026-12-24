@@ -3,6 +3,12 @@ import { createPortal } from 'react-dom'
 import { X, Copy, Check, AlertCircle, ChevronLeft, ChevronRight, ImageOff, RotateCcw } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
+import {
+  getCachedNaturalDims,
+  isFullImageLoaded,
+  markFullImageLoaded,
+  preloadImageAsset,
+} from '@/lib/galleryImageCache'
 import type { PromptItem } from '@/types'
 
 const PANEL_WIDTH = 360
@@ -12,32 +18,10 @@ const CLOSE_UNMOUNT_MS = 280
 const SLIDE_CLEAR_MS = 300
 const EDGE_REVEAL_PX = 120
 
-interface NaturalDims {
-  w: number
-  h: number
-}
-
 interface OutgoingSlide {
   key: number
   imageUrl: string
   direction: 'prev' | 'next'
-}
-
-const naturalDimsCache = new Map<string, NaturalDims>()
-
-function cacheNaturalDims(imageUrl: string, w: number, h: number) {
-  if (w <= 0 || h <= 0) return
-  naturalDimsCache.set(imageUrl, { w, h })
-}
-
-function preloadImageAsset(imageUrl: string) {
-  if (naturalDimsCache.has(imageUrl)) return
-  const img = new Image()
-  img.onload = () => {
-    cacheNaturalDims(imageUrl, img.naturalWidth, img.naturalHeight)
-    img.decode?.().catch(() => {})
-  }
-  img.src = imageUrl
 }
 
 interface RectBox {
@@ -117,9 +101,11 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     height: window.innerHeight,
   }))
   const [imgDims, setImgDims] = useState<{ w: number; h: number }>(() =>
-    naturalDimsCache.get(item.imageUrl) ?? dimsFromAspectRatio(item.aspectRatio),
+    getCachedNaturalDims(item.imageUrl) ?? dimsFromAspectRatio(item.aspectRatio),
   )
-  const [imgError, setImgError] = useState(false)
+  const [fullLoaded, setFullLoaded] = useState(() => isFullImageLoaded(item.imageUrl))
+  const [fullError, setFullError] = useState(false)
+  const [thumbError, setThumbError] = useState(false)
   const [retryToken, setRetryToken] = useState(0)
   const [edgeNavActive, setEdgeNavActive] = useState(false)
   const [hoveredControl, setHoveredControl] = useState<'close' | 'prev' | 'next' | null>(null)
@@ -132,7 +118,8 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   const overlayRef = useRef<HTMLDivElement>(null)
   const latestItemIdRef = useRef(item.id)
   const currentItemRef = useRef(item)
-  const imgErrorRef = useRef(imgError)
+  const bothFailed = fullError && (thumbError || !item.thumbnailUrl)
+  const bothFailedRef = useRef(bothFailed)
   const closingRef = useRef(false)
   const hasCompletedOpenRef = useRef(false)
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -170,12 +157,14 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   const switchToItem = useCallback((target: PromptItem | undefined, direction?: 'prev' | 'next') => {
     if (!target || !onSelectItem || closingRef.current) return
     const previous = currentItemRef.current
-    const prevHadError = imgErrorRef.current
+    const prevHadError = bothFailedRef.current
     const switchId = ++switchCounterRef.current
 
-    setImgError(false)
+    setFullLoaded(isFullImageLoaded(target.imageUrl))
+    setFullError(false)
+    setThumbError(false)
     setRetryToken(0)
-    const nextDims = naturalDimsCache.get(target.imageUrl) ?? dimsFromAspectRatio(target.aspectRatio)
+    const nextDims = getCachedNaturalDims(target.imageUrl) ?? dimsFromAspectRatio(target.aspectRatio)
     setImgDims((prev) => (prev.w === nextDims.w && prev.h === nextDims.h ? prev : nextDims))
     resetCopy()
     clearClipTimer()
@@ -196,7 +185,9 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
           ? null
           : {
               key: switchId,
-              imageUrl: previous.imageUrl,
+              imageUrl: isFullImageLoaded(previous.imageUrl) || !previous.thumbnailUrl
+                ? previous.imageUrl
+                : previous.thumbnailUrl,
               direction,
             },
       )
@@ -244,8 +235,8 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   }, [item])
 
   useEffect(() => {
-    imgErrorRef.current = imgError
-  }, [imgError])
+    bothFailedRef.current = bothFailed
+  }, [bothFailed])
 
   useEffect(
     () => () => {
@@ -423,11 +414,15 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
 
   const handleVisibleImgLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const el = e.currentTarget
+    setFullError(false)
+    setFullLoaded(true)
     if (el.naturalWidth > 0 && el.naturalHeight > 0) {
       const w = el.naturalWidth
       const h = el.naturalHeight
-      cacheNaturalDims(item.imageUrl, w, h)
+      markFullImageLoaded(item.imageUrl, w, h)
       setImgDims((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
+    } else {
+      markFullImageLoaded(item.imageUrl)
     }
   }
 
@@ -698,14 +693,16 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
             </div>
           )}
 
-          {imgError ? (
+          {bothFailed ? (
             <div className="relative z-20 flex h-full w-full flex-col items-center justify-center gap-3 bg-[var(--bg-card)]/90 px-6 text-center">
               <ImageOff className="h-8 w-8 text-[var(--text-muted)]" />
               <p className="text-sm font-medium text-[var(--text-primary)]">图片加载失败</p>
               <button
                 type="button"
                 onClick={() => {
-                  setImgError(false)
+                  setFullError(false)
+                  setThumbError(false)
+                  setFullLoaded(false)
                   setRetryToken((value) => value + 1)
                   requestAnimationFrame(() => {
                     overlayRef.current?.querySelector<HTMLElement>('button[aria-label*="复制"]')?.focus()
@@ -722,21 +719,56 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
               key={`in-${slideEpoch}`}
               className={`relative z-20 h-full w-full ${incomingSlideClass}`}
             >
-              <img
-                key={`${item.id}-${retryToken}`}
-                src={item.imageUrl}
-                alt={item.title}
-                className="w-full h-full object-contain select-none"
+              <div
+                className="relative h-full w-full"
                 style={{
                   transformOrigin: 'center center',
                   willChange: prefersReducedMotion ? undefined : 'transform',
                   ...getImageTransform(),
                   transition: imageTransition,
                 }}
-                draggable={false}
-                onLoad={handleVisibleImgLoad}
-                onError={() => setImgError(true)}
-              />
+              >
+                {item.thumbnailUrl && !thumbError && (
+                  <img
+                    src={item.thumbnailUrl}
+                    alt={fullLoaded ? '' : item.title}
+                    aria-hidden={fullLoaded || undefined}
+                    className="h-full w-full object-contain select-none"
+                    style={{
+                      opacity: fullLoaded ? 0 : 1,
+                      transition: prefersReducedMotion ? 'none' : 'opacity 200ms ease-out',
+                    }}
+                    draggable={false}
+                    onError={() => setThumbError(true)}
+                  />
+                )}
+                <img
+                  key={`${item.id}-${retryToken}`}
+                  src={item.imageUrl}
+                  alt={item.title}
+                  className="absolute inset-0 h-full w-full object-contain select-none"
+                  style={{
+                    opacity: fullLoaded ? 1 : 0,
+                    transition: prefersReducedMotion ? 'none' : 'opacity 200ms ease-out',
+                  }}
+                  draggable={false}
+                  onLoad={handleVisibleImgLoad}
+                  onError={() => setFullError(true)}
+                />
+              </div>
+              {fullError && !thumbError && phase === 'open' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFullError(false)
+                    setRetryToken((value) => value + 1)
+                  }}
+                  className="absolute bottom-3 left-1/2 z-30 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-xs font-medium text-white/90 transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  原图加载失败 · 重新加载
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -855,7 +887,7 @@ function LightboxOverlayButton({
       onPointerLeave={() => onHoverChange?.(false)}
       aria-label={label}
       title={title}
-      className={`lightbox-overlay-btn absolute z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/85 outline-none hover:border-white/30 hover:bg-black/60 hover:text-white focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:h-11 sm:w-11 ${positionClassName} ${
+      className={`lightbox-overlay-btn absolute z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/85 outline-none hover:border-white/30 hover:bg-black/60 hover:text-white focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/75 focus-visible:ring-offset-2 focus-visible:ring-offset-black sm:h-11 sm:w-11 ${positionClassName} ${
         visible
           ? `pointer-events-auto ${emphasized ? 'opacity-100' : 'opacity-65'}`
           : 'pointer-events-none opacity-0'

@@ -64,6 +64,7 @@ export interface WorkspaceSession {
 export interface PromptItem {
   id: string
   imageUrl: string
+  thumbnailUrl: string
   title: string
   prompt: string
   model: string
