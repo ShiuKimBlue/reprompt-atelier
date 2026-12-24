@@ -43,8 +43,15 @@ export function preloadImageAsset(imageUrl: string): void {
   const img = new Image()
   inFlightPreloads.set(imageUrl, img)
   img.onload = () => {
-    markFullImageLoaded(imageUrl, img.naturalWidth, img.naturalHeight)
-    img.decode?.().catch(() => {})
+    cacheNaturalDims(imageUrl, img.naturalWidth, img.naturalHeight)
+    const done = () => {
+      markFullImageLoaded(imageUrl, img.naturalWidth, img.naturalHeight)
+    }
+    if (img.decode) {
+      img.decode().then(done, done)
+    } else {
+      done()
+    }
   }
   img.onerror = () => {
     inFlightPreloads.delete(imageUrl)

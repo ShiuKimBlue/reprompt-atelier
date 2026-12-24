@@ -4,6 +4,7 @@ import { X, Copy, Check, AlertCircle, ChevronLeft, ChevronRight, ImageOff, Rotat
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 import {
+  cacheNaturalDims,
   getCachedNaturalDims,
   isFullImageLoaded,
   markFullImageLoaded,
@@ -16,6 +17,8 @@ const OPEN_MS = 420
 const CLOSE_MS = 260
 const CLOSE_UNMOUNT_MS = 280
 const SLIDE_CLEAR_MS = 300
+const FULL_FADE_MS = 200
+const THUMB_UNMOUNT_FALLBACK_MS = 320
 const EDGE_REVEAL_PX = 120
 
 interface OutgoingSlide {
@@ -104,6 +107,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     getCachedNaturalDims(item.imageUrl) ?? dimsFromAspectRatio(item.aspectRatio),
   )
   const [fullLoaded, setFullLoaded] = useState(() => isFullImageLoaded(item.imageUrl))
+  const [fullFadeComplete, setFullFadeComplete] = useState(() => isFullImageLoaded(item.imageUrl))
   const [fullError, setFullError] = useState(false)
   const [thumbError, setThumbError] = useState(false)
   const [retryToken, setRetryToken] = useState(0)
@@ -120,6 +124,11 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   const currentItemRef = useRef(item)
   const bothFailed = fullError && (thumbError || !item.thumbnailUrl)
   const bothFailedRef = useRef(bothFailed)
+  const mountedRef = useRef(true)
+  const fullLoadedRef = useRef(fullLoaded)
+  const fullFadeCompleteRef = useRef(fullFadeComplete)
+  const retryTokenRef = useRef(retryToken)
+  const thumbFadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const closingRef = useRef(false)
   const hasCompletedOpenRef = useRef(false)
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -154,13 +163,24 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     }
   }, [])
 
+  const clearThumbFadeTimer = useCallback(() => {
+    if (thumbFadeTimerRef.current) {
+      clearTimeout(thumbFadeTimerRef.current)
+      thumbFadeTimerRef.current = null
+    }
+  }, [])
+
   const switchToItem = useCallback((target: PromptItem | undefined, direction?: 'prev' | 'next') => {
     if (!target || !onSelectItem || closingRef.current) return
     const previous = currentItemRef.current
     const prevHadError = bothFailedRef.current
     const switchId = ++switchCounterRef.current
+    const targetLoaded = isFullImageLoaded(target.imageUrl)
 
-    setFullLoaded(isFullImageLoaded(target.imageUrl))
+    clearThumbFadeTimer()
+    retryTokenRef.current = 0
+    setFullLoaded(targetLoaded)
+    setFullFadeComplete(targetLoaded)
     setFullError(false)
     setThumbError(false)
     setRetryToken(0)
@@ -212,7 +232,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
         overlayRef.current?.querySelector<HTMLElement>('button[aria-label*="复制"]')?.focus()
       }
     })
-  }, [clearClipTimer, onSelectItem, prefersReducedMotion, resetCopy])
+  }, [clearClipTimer, clearThumbFadeTimer, onSelectItem, prefersReducedMotion, resetCopy])
 
   const switchPrevRef = useRef<() => void>(() => {})
   const switchNextRef = useRef<() => void>(() => {})
@@ -238,17 +258,27 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     bothFailedRef.current = bothFailed
   }, [bothFailed])
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    fullLoadedRef.current = fullLoaded
+  }, [fullLoaded])
+
+  useEffect(() => {
+    fullFadeCompleteRef.current = fullFadeComplete
+  }, [fullFadeComplete])
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
       clearExitTimer()
       clearClipTimer()
+      clearThumbFadeTimer()
       if (switchAnimTimerRef.current) {
         clearTimeout(switchAnimTimerRef.current)
         switchAnimTimerRef.current = null
       }
-    },
-    [clearExitTimer, clearClipTimer],
-  )
+    }
+  }, [clearExitTimer, clearClipTimer, clearThumbFadeTimer])
 
   useEffect(() => {
     const handleResize = () => {
@@ -321,6 +351,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
       switchCounterRef.current += 1
       clearExitTimer()
       clearClipTimer()
+      clearThumbFadeTimer()
       if (switchAnimTimerRef.current) {
         clearTimeout(switchAnimTimerRef.current)
         switchAnimTimerRef.current = null
@@ -344,7 +375,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
         onClose()
       }, CLOSE_UNMOUNT_MS)
     }
-  }, [onClose, prefersReducedMotion, item.id, clearExitTimer, clearClipTimer])
+  }, [onClose, prefersReducedMotion, item.id, clearExitTimer, clearClipTimer, clearThumbFadeTimer])
 
   // Scroll lock + focus trap + keyboard navigation + restore focus on close
   useEffect(() => {
@@ -412,17 +443,81 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     void copy(item.prompt, { autoResetOnFailure: false })
   }
 
+  const handleRetryLoad = (resetThumb: boolean, focusCopy: boolean) => {
+    clearThumbFadeTimer()
+    retryTokenRef.current += 1
+    setFullError(false)
+    if (resetThumb) setThumbError(false)
+    setFullLoaded(false)
+    setFullFadeComplete(false)
+    setRetryToken(retryTokenRef.current)
+    if (focusCopy) {
+      requestAnimationFrame(() => {
+        overlayRef.current?.querySelector<HTMLElement>('button[aria-label*="复制"]')?.focus()
+      })
+    }
+  }
+
   const handleVisibleImgLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const el = e.currentTarget
-    setFullError(false)
-    setFullLoaded(true)
-    if (el.naturalWidth > 0 && el.naturalHeight > 0) {
-      const w = el.naturalWidth
-      const h = el.naturalHeight
-      markFullImageLoaded(item.imageUrl, w, h)
-      setImgDims((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
+    const targetUrl = item.imageUrl
+    const targetId = item.id
+    const activeSwitch = switchCounterRef.current
+    const activeRetry = retryTokenRef.current
+    const w = el.naturalWidth
+    const h = el.naturalHeight
+
+    if (w > 0 && h > 0) {
+      cacheNaturalDims(targetUrl, w, h)
+    }
+
+    const commitDecoded = () => {
+      if (
+        !mountedRef.current ||
+        closingRef.current ||
+        switchCounterRef.current !== activeSwitch ||
+        latestItemIdRef.current !== targetId ||
+        retryTokenRef.current !== activeRetry
+      ) {
+        return
+      }
+      if (w > 0 && h > 0) {
+        markFullImageLoaded(targetUrl, w, h)
+        setImgDims((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
+      } else {
+        markFullImageLoaded(targetUrl)
+      }
+      setFullError(false)
+      setFullLoaded(true)
+      clearThumbFadeTimer()
+      if (prefersReducedMotion || fullFadeCompleteRef.current) {
+        setFullFadeComplete(true)
+        return
+      }
+      thumbFadeTimerRef.current = setTimeout(() => {
+        thumbFadeTimerRef.current = null
+        if (
+          mountedRef.current &&
+          !closingRef.current &&
+          switchCounterRef.current === activeSwitch &&
+          latestItemIdRef.current === targetId &&
+          retryTokenRef.current === activeRetry
+        ) {
+          setFullFadeComplete(true)
+        }
+      }, THUMB_UNMOUNT_FALLBACK_MS)
+    }
+
+    if (fullLoadedRef.current) {
+      commitDecoded()
+      return
+    }
+
+    // Decode off-thread before fading in so large PNGs never stall mid-transition
+    if (el.decode) {
+      el.decode().then(commitDecoded, commitDecoded)
     } else {
-      markFullImageLoaded(item.imageUrl)
+      commitDecoded()
     }
   }
 
@@ -699,15 +794,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
               <p className="text-sm font-medium text-[var(--text-primary)]">图片加载失败</p>
               <button
                 type="button"
-                onClick={() => {
-                  setFullError(false)
-                  setThumbError(false)
-                  setFullLoaded(false)
-                  setRetryToken((value) => value + 1)
-                  requestAnimationFrame(() => {
-                    overlayRef.current?.querySelector<HTMLElement>('button[aria-label*="复制"]')?.focus()
-                  })
-                }}
+                onClick={() => handleRetryLoad(true, true)}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/50"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -728,16 +815,12 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
                   transition: imageTransition,
                 }}
               >
-                {item.thumbnailUrl && !thumbError && (
+                {item.thumbnailUrl && !thumbError && !fullFadeComplete && (
                   <img
                     src={item.thumbnailUrl}
-                    alt={fullLoaded ? '' : item.title}
-                    aria-hidden={fullLoaded || undefined}
+                    alt={fullError ? item.title : ''}
+                    aria-hidden={!fullError || undefined}
                     className="h-full w-full object-contain select-none"
-                    style={{
-                      opacity: fullLoaded ? 0 : 1,
-                      transition: prefersReducedMotion ? 'none' : 'opacity 200ms ease-out',
-                    }}
                     draggable={false}
                     onError={() => setThumbError(true)}
                   />
@@ -749,20 +832,28 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
                   className="absolute inset-0 h-full w-full object-contain select-none"
                   style={{
                     opacity: fullLoaded ? 1 : 0,
-                    transition: prefersReducedMotion ? 'none' : 'opacity 200ms ease-out',
+                    transition: prefersReducedMotion ? 'none' : `opacity ${FULL_FADE_MS}ms ease-out`,
                   }}
                   draggable={false}
                   onLoad={handleVisibleImgLoad}
-                  onError={() => setFullError(true)}
+                  onTransitionEnd={(e) => {
+                    if (e.target === e.currentTarget && e.propertyName === 'opacity' && fullLoaded) {
+                      clearThumbFadeTimer()
+                      setFullFadeComplete(true)
+                    }
+                  }}
+                  onError={() => {
+                    clearThumbFadeTimer()
+                    setFullError(true)
+                    setFullLoaded(false)
+                    setFullFadeComplete(false)
+                  }}
                 />
               </div>
               {fullError && !thumbError && phase === 'open' && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setFullError(false)
-                    setRetryToken((value) => value + 1)
-                  }}
+                  onClick={() => handleRetryLoad(false, false)}
                   className="absolute bottom-3 left-1/2 z-30 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-xs font-medium text-white/90 transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
