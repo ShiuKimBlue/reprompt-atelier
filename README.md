@@ -18,8 +18,8 @@
 **Gallery** — A curated waterfall display of nearly 100 artworks, with every prompt fully exposed. Steal the incantation, learn the craft.  
 **咒术画廊** — 精选近百件艺术作品以瀑布流展示，对应的提示词也毫无保留地呈现给你，实践出真知，想复现可直接带走。
 
-If the demo caught your eye, leave the project a ⭐, then 👉 **[Try it now](https://reprompt-atelier.netlify.app/)**.  
-如果你看到效果图心动了，请给本项目点个⭐，赶紧点击 👉 **[立即体验](https://reprompt-atelier.netlify.app/)** 叭！
+If the demo caught your eye, leave the project a ⭐, then 👉 **[Try it now](https://reprompt-atelier.pages.dev/)**.  
+如果你看到效果图心动了，请给本项目点个⭐，赶紧点击 👉 **[立即体验](https://reprompt-atelier.pages.dev/)** 叭！
 
 ---
 
