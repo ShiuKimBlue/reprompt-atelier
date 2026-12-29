@@ -374,15 +374,28 @@
     "thumbnailUrl": "/images/gallery-thumbs/Outdoor lawn photography.webp"
   },
   {
-    "id": "red-spider-lily-fantasy-girl-v2",
+    "id": "red-spider-lily-fantasy-girl-v1",
     "title": "曼珠沙华梦幻妖姬",
     "prompt": "# 【主题与风格】超现实暗黑写真，前卫艺术\n**核心美学**：怪诞奢华少女、冷艳孤傲、野性美与纯欲风的完美融合。\n**艺术风格**：超现实主义摄影、Lomo 摄影、暗黑古风、CCD 胶片质感、梦幻朦胧美学。\n\n# 【人物描述】\n*   **外貌特征**：绝美成年少女，皮肤白皙，五官精致。拥有一头**亮红色长波浪卷发**，带有自然蓬松的空气感刘海。浅色眼瞳，右眼下方有一颗难以察觉的小痣，妆容带有深邃的眼线，神情冷艳迷离、楚楚可怜却又带着风情妩媚。\n*   **神态情绪**：冷艳迷人，略带忧郁，情绪写意。\n\n# 【服饰与道具】\n*   **服装造型**：高级定制**黑纱奇幻服饰**，露肩设计，轻盈薄纱，颈部戴着黑色蕾丝choker，佩戴黑曜石质感的精致锁骨链与长流苏耳环。\n*   **互动道具**：手持一朵盛开的**红色彼岸花（曼珠沙华）**，花体半遮面颊。\n*   **环境点缀**：空中漂浮着错落有致的红色彼岸花瓣，营造风吹落花的氛围。\n\n# 【场景与光影】\n*   **场景背景**：幽暗密林深处，背景深邃，利用树林暗部与深色背景突出人物的色彩张力。繁花元素与森林结合，增加奇幻感。\n*   **光影设计**：**伦勃朗光（Rembrandt lighting）**，侧逆光强化面部轮廓与发丝高光。强明暗交接（高对比度），暗部深邃，高光微过曝，层次丰富。\n*   **色彩构建**：强烈的红黑撞色（红发、红花 vs 黑纱、暗林）。肤质受光线影响展现柔和的冷白皮革质感。\n\n# 【镜头与画质】\n*   **构图视角**：**近景特写**，非常规构图（近景略下倾斜或平视特写），对焦主体。\n*   **镜头特效**：夸张酷镜头，抓拍动态的人像瞬间，风吹发丝与花瓣的动态感。\n*   **质感滤镜**：高噪点，**胶片粗颗粒质感**，Lomo 效果，暗角明显，画面略带朦胧与过曝感，营造电影级高级感，细节极其丰富。",
     "model": "GPT Image 2",
     "resolution": "2K",
     "format": "png",
+    "aspectRatio": "3:4",
+    "imageUrl": "/images/gallery/Red spider lily Fantasy girl v1.png",
+    "thumbnailUrl": "/images/gallery-thumbs/Red spider lily Fantasy girl v1.webp"
+  },
+  {
+    "id": "red-spider-lily-fantasy-girl-v2",
+    "title": "曼珠沙华梦幻妖姬 · 16:9",
+    "prompt": "将宽高比设为 16:9",
+    "model": "GPT Image 2",
+    "resolution": "2K",
+    "format": "png",
     "aspectRatio": "16:9",
     "imageUrl": "/images/gallery/Red spider lily Fantasy girl v2.png",
-    "thumbnailUrl": "/images/gallery-thumbs/Red spider lily Fantasy girl v2.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Red spider lily Fantasy girl v2.webp",
+    "sourceId": "red-spider-lily-fantasy-girl-v1",
+    "relation": "图生图扩幅"
   },
   {
     "id": "rem-wideangle-lens",
