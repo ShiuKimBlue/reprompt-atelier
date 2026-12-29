@@ -8,7 +8,8 @@
     "format": "webp",
     "aspectRatio": "9:16",
     "imageUrl": "/images/gallery/Angewomon graffiti selfie.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/Angewomon graffiti selfie.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Angewomon graffiti selfie.webp",
+    "collectionId": "graffiti-selfie"
   },
   {
     "id": "asuka-graffiti-selfie",
@@ -19,7 +20,8 @@
     "format": "webp",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/Asuka graffiti selfie.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/Asuka graffiti selfie.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Asuka graffiti selfie.webp",
+    "collectionId": "graffiti-selfie"
   },
   {
     "id": "atom-outline-universe",
@@ -199,7 +201,8 @@
     "format": "webp",
     "aspectRatio": "9:16",
     "imageUrl": "/images/gallery/John Wick Outline Universe.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/John Wick Outline Universe.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/John Wick Outline Universe.webp",
+    "collectionId": "john-wick-outline"
   },
   {
     "id": "john-wick-v2-outline-universe",
@@ -210,7 +213,8 @@
     "format": "png",
     "aspectRatio": "9:16",
     "imageUrl": "/images/gallery/John Wick v2 Outline Universe.png",
-    "thumbnailUrl": "/images/gallery-thumbs/John Wick v2 Outline Universe.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/John Wick v2 Outline Universe.webp",
+    "collectionId": "john-wick-outline"
   },
   {
     "id": "john-wick",
@@ -256,7 +260,8 @@
     "format": "webp",
     "aspectRatio": "16:9",
     "imageUrl": "/images/gallery/Makise Kurisu Wideangle Lens.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/Makise Kurisu Wideangle Lens.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Makise Kurisu Wideangle Lens.webp",
+    "collectionId": "wideangle-lens-selfie"
   },
   {
     "id": "morrigan-aensland-v1",
@@ -418,7 +423,8 @@
     "format": "webp",
     "aspectRatio": "16:9",
     "imageUrl": "/images/gallery/Rem Wideangle Lens.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/Rem Wideangle Lens.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Rem Wideangle Lens.webp",
+    "collectionId": "wideangle-lens-selfie"
   },
   {
     "id": "sailor-moon-graffiti-selfie",
@@ -429,7 +435,8 @@
     "format": "webp",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/Sailor Moon graffiti selfie.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/Sailor Moon graffiti selfie.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Sailor Moon graffiti selfie.webp",
+    "collectionId": "graffiti-selfie"
   },
   {
     "id": "sailor-moon-v1",
@@ -440,7 +447,8 @@
     "format": "png",
     "aspectRatio": "9:16",
     "imageUrl": "/images/gallery/Sailor Moon v1.png",
-    "thumbnailUrl": "/images/gallery-thumbs/Sailor Moon v1.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Sailor Moon v1.webp",
+    "collectionId": "sailor-moon"
   },
   {
     "id": "sailor-moon-v2",
@@ -451,7 +459,8 @@
     "format": "png",
     "aspectRatio": "9:16",
     "imageUrl": "/images/gallery/Sailor Moon v2.png",
-    "thumbnailUrl": "/images/gallery-thumbs/Sailor Moon v2.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Sailor Moon v2.webp",
+    "collectionId": "sailor-moon"
   },
   {
     "id": "selfie-with-doodles-of-a-long-straight-hair-girl",
