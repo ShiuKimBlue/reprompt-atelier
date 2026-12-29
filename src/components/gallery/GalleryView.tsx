@@ -68,9 +68,11 @@ export function GalleryView() {
   })
   const contentRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const pillScrollRef = useRef<HTMLDivElement>(null)
   const pillInnerRef = useRef<HTMLDivElement>(null)
   const pillButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({})
   const hasMeasuredPillRef = useRef(false)
+  const prevPillKeyRef = useRef<string | null>(null)
   const isFirstViewSyncRef = useRef(true)
   const prevSelectedModelRef = useRef(selectedModel)
   const prevHeroRequestIdRef = useRef(galleryHeroRequestId)
@@ -113,15 +115,25 @@ export function GalleryView() {
 
   useLayoutEffect(() => {
     const hasMeasured = hasMeasuredPillRef.current
-    const animated = hasMeasured && !prefersReducedMotion
+    const pillChanged = prevPillKeyRef.current !== null && prevPillKeyRef.current !== activePillKey
+    const animated = hasMeasured && pillChanged && !prefersReducedMotion
     hasMeasuredPillRef.current = true
+    prevPillKeyRef.current = activePillKey
     syncPillIndicator(animated)
-    if (hasMeasured) {
-      pillButtonRefs.current[activePillKey]?.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        inline: 'nearest',
-        block: 'nearest',
-      })
+
+    // Scroll only the horizontal pill strip so it never fights vertical page scrolling.
+    const wrapper = pillScrollRef.current
+    const btn = pillButtonRefs.current[activePillKey]
+    if (pillChanged && wrapper && btn) {
+      const btnLeft = btn.offsetLeft
+      const btnRight = btnLeft + btn.offsetWidth
+      const viewLeft = wrapper.scrollLeft
+      const viewRight = viewLeft + wrapper.clientWidth
+      if (btnLeft < viewLeft) {
+        wrapper.scrollTo({ left: btnLeft, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+      } else if (btnRight > viewRight) {
+        wrapper.scrollTo({ left: btnRight - wrapper.clientWidth, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+      }
     }
   }, [activePillKey, models.length, prefersReducedMotion, syncPillIndicator])
 
@@ -208,7 +220,7 @@ export function GalleryView() {
               </div>
               <h1 className="shrink-0 text-sm font-semibold text-[var(--text-primary)] sm:text-xl">咒术画廊</h1>
               {/* Model filter pills */}
-              <div className="no-scrollbar min-w-0 flex-1 overflow-x-auto sm:ml-2">
+              <div ref={pillScrollRef} className="no-scrollbar min-w-0 flex-1 overflow-x-auto sm:ml-2">
                 <div ref={pillInnerRef} className="relative flex w-max items-center gap-1.5 sm:gap-2">
                   {pillIndicator.ready && (
                     <span

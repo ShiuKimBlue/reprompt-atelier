@@ -349,6 +349,15 @@
   transition-duration: var(--motion-duration-press);
 }
 
+.lineage-thumb-img {
+  transition: transform var(--motion-duration-hover) var(--motion-ease-out);
+}
+@media (hover: hover) {
+  .group\/thumb:hover .lineage-thumb-img {
+    transform: scale(1.04);
+  }
+}
+
 .interactive-pill {
   transition:
     transform var(--motion-duration-press) var(--motion-ease-out),
@@ -791,7 +800,8 @@ pre > code {
   .lightbox-overlay-btn:active,
   .interactive-pill:active,
   .group:hover .interactive-media,
-  .group:active .interactive-media {
+  .group:active .interactive-media,
+  .group\/thumb:hover .lineage-thumb-img {
     transform: none !important;
   }
 

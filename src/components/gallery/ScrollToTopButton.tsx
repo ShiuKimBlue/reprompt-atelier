@@ -16,9 +16,13 @@ export function ScrollToTopButton({ scrollContainerRef, targetRef }: ScrollToTop
     if (!container) return
 
     const handleScroll = () => {
-      const { scrollTop, scrollHeight, clientHeight } = container
+      const { scrollHeight, clientHeight } = container
       const scrollable = scrollHeight - clientHeight > 120
-      setVisible(scrollable && scrollTop > 360)
+      const target = targetRef.current
+      const pastContentTop = target
+        ? container.getBoundingClientRect().top - target.getBoundingClientRect().top
+        : container.scrollTop
+      setVisible(scrollable && pastContentTop > 360)
     }
 
     handleScroll()

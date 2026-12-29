@@ -35,6 +35,10 @@ export function markFullImageLoaded(imageUrl: string, w?: number, h?: number): v
   if (w && h) cacheNaturalDims(imageUrl, w, h)
 }
 
+export function unmarkFullImageLoaded(imageUrl: string): void {
+  loadedFullUrls.delete(imageUrl)
+}
+
 /** Preload an original artwork once with in-flight deduplication and Save-Data respect. */
 export function preloadImageAsset(imageUrl: string): void {
   if (!imageUrl || loadedFullUrls.has(imageUrl) || inFlightPreloads.has(imageUrl)) return

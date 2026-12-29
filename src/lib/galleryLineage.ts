@@ -12,6 +12,8 @@ export interface GalleryLineageIndex {
   collectionById: Map<string, PromptItem[]>
 }
 
+const ASPECT_RATIO_RE = /^\d+(?:\.\d+)?:\d+(?:\.\d+)?$/
+
 function compareIdsNaturally(a: PromptItem, b: PromptItem): number {
   return a.id.localeCompare(b.id, undefined, { numeric: true })
 }
@@ -64,15 +66,11 @@ export function getArtworkLineage(item: PromptItem, index: GalleryLineageIndex):
 }
 
 export function parseAspectRatio(aspectRatio: string): { w: number; h: number } | null {
-  const parts = aspectRatio.split(':')
-  if (parts.length !== 2) return null
-  const w = Number.parseFloat(parts[0])
-  const h = Number.parseFloat(parts[1])
+  const trimmed = aspectRatio.trim()
+  if (!ASPECT_RATIO_RE.test(trimmed)) return null
+  const [rawW, rawH] = trimmed.split(':')
+  const w = Number(rawW)
+  const h = Number(rawH)
   if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null
   return { w, h }
-}
-
-export function parseAspectRatioValue(aspectRatio: string): number {
-  const parsed = parseAspectRatio(aspectRatio)
-  return parsed ? parsed.w / parsed.h : 1
 }

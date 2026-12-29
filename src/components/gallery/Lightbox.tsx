@@ -3,12 +3,14 @@ import { createPortal } from 'react-dom'
 import { X, Copy, Check, AlertCircle, ChevronLeft, ChevronRight, ImageOff, RotateCcw } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
+import { getFocusableElements } from '@/lib/focusable'
 import {
   cacheNaturalDims,
   getCachedNaturalDims,
   isFullImageLoaded,
   markFullImageLoaded,
   preloadImageAsset,
+  unmarkFullImageLoaded,
 } from '@/lib/galleryImageCache'
 import { buildLineageIndex, getArtworkLineage, normalizePromptKey, parseAspectRatio } from '@/lib/galleryLineage'
 import { LineagePanel } from './LineagePanel'
@@ -118,6 +120,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   const [hasSwitched, setHasSwitched] = useState(false)
   const { status: copyStatus, copy, reset: resetCopy } = useCopyToClipboard()
   const overlayRef = useRef<HTMLDivElement>(null)
+  const phaseRef = useRef(phase)
   const latestItemIdRef = useRef(item.id)
   const currentItemRef = useRef(item)
   const bothFailed = fullError && (thumbError || !item.thumbnailUrl)
@@ -195,8 +198,10 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     const nextDims = getCachedNaturalDims(target.imageUrl) ?? dimsFromAspectRatio(target.aspectRatio)
     setImgDims((prev) => (prev.w === nextDims.w && prev.h === nextDims.h ? prev : nextDims))
     resetCopy()
-    clearClipTimer()
-    setClipShell(true)
+    if (phaseRef.current === 'open') {
+      clearClipTimer()
+      setClipShell(true)
+    }
     setSlideEpoch(switchId)
     const isSamePrompt = normalizePromptKey(previous.prompt) === normalizePromptKey(target.prompt)
     if (!isSamePrompt) {
@@ -238,6 +243,8 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
       setOutgoingSlide(null)
     }
 
+    currentItemRef.current = target
+    latestItemIdRef.current = target.id
     onSelectItem(target)
     const card = document.querySelector<HTMLElement>(`[data-gallery-id="${CSS.escape(target.id)}"]`)
     card?.scrollIntoView({ block: 'nearest', behavior: 'auto' })
@@ -253,9 +260,15 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   const switchNextRef = useRef<() => void>(() => {})
 
   useEffect(() => {
-    switchPrevRef.current = () => switchToItem(prevItem, 'prev')
-    switchNextRef.current = () => switchToItem(nextItem, 'next')
-  }, [nextItem, prevItem, switchToItem])
+    const pickAdjacent = (delta: -1 | 1) => {
+      if (!items || items.length <= 1) return undefined
+      const idx = items.findIndex((entry) => entry.id === currentItemRef.current.id)
+      if (idx < 0) return undefined
+      return items[(idx + delta + items.length) % items.length]
+    }
+    switchPrevRef.current = () => switchToItem(pickAdjacent(-1), 'prev')
+    switchNextRef.current = () => switchToItem(pickAdjacent(1), 'next')
+  }, [items, switchToItem])
 
   const clearExitTimer = useCallback(() => {
     if (exitTimerRef.current) {
@@ -263,6 +276,10 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
       exitTimerRef.current = null
     }
   }, [])
+
+  useEffect(() => {
+    phaseRef.current = phase
+  }, [phase])
 
   useEffect(() => {
     latestItemIdRef.current = item.id
@@ -420,9 +437,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
         return
       }
       if (e.key !== 'Tab' || !overlayRef.current) return
-      const focusable = overlayRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      )
+      const focusable = getFocusableElements(overlayRef.current)
       if (focusable.length === 0) return
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
@@ -546,7 +561,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   const hasLineage = Boolean(
     lineage.source || lineage.derivatives.length > 0 || lineage.relatedItems.length > 0,
   )
-  const getLightboxDims = useCallback(() => {
+  const dims = useMemo(() => {
     const compact = viewport.width < 768
     const maxW = Math.min(viewport.width * (compact ? 0.96 : 0.94), 1800)
     const maxH = Math.min(viewport.height * 0.94, 1080)
@@ -599,8 +614,6 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
       compact,
     }
   }, [imgDims, viewport, hasLineage])
-
-  const dims = getLightboxDims()
 
   /** Resting image box in viewport (shell is flex-centered; compact layout centers image horizontally). */
   const lastRect = useMemo<RectBox>(() => {
@@ -674,7 +687,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   const handleOverlayPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!showSequenceNav || phase !== 'open' || e.pointerType !== 'mouse') return
     const target = e.target as HTMLElement | null
-    if (target?.closest('[data-lightbox-scroll]')) {
+    if (target?.closest('[data-lightbox-panel]')) {
       setEdgeNavActive((prev) => (prev ? false : prev))
       return
     }
@@ -876,6 +889,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
                   }}
                   onError={() => {
                     clearThumbFadeTimer()
+                    unmarkFullImageLoaded(item.imageUrl)
                     setFullError(true)
                     setFullLoaded(false)
                     setFullFadeComplete(false)
@@ -885,7 +899,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
               {fullError && !thumbError && phase === 'open' && (
                 <button
                   type="button"
-                  onClick={() => handleRetryLoad(false, false)}
+                  onClick={() => handleRetryLoad(false, true)}
                   className="absolute bottom-3 left-1/2 z-30 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-xs font-medium text-white/90 transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -897,6 +911,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
         </div>
 
         <div
+          data-lightbox-panel
           className="shrink-0 flex flex-col pointer-events-auto"
           style={{
             width: dims.panelW,
@@ -932,18 +947,14 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
               <MetaBadge label="画质" value={item.resolution} />
             </div>
 
-            {hasLineage && (
-              <div className="shrink-0">
-                <LineagePanel
-                  currentItemId={item.id}
-                  source={lineage.source}
-                  derivatives={lineage.derivatives}
-                  relatedItems={lineage.relatedItems}
-                  prefersReducedMotion={prefersReducedMotion}
-                  onJump={(target, direction) => switchToItem(target, direction)}
-                />
-              </div>
-            )}
+            <LineagePanel
+              currentItemId={item.id}
+              source={lineage.source}
+              derivatives={lineage.derivatives}
+              relatedItems={lineage.relatedItems}
+              prefersReducedMotion={prefersReducedMotion}
+              onJump={(target, direction) => switchToItem(target, direction)}
+            />
 
             <div className={`flex flex-col px-5 py-3.5 sm:px-6 sm:py-4 ${panelScrollUnified ? 'shrink-0' : 'flex-1 min-h-0'}`}>
               <span className="mb-2 shrink-0 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -985,7 +996,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
               {copied ? (
                 <><Check className="w-4 h-4" /> 已复制</>
               ) : copyFailed ? (
-                <><X className="w-4 h-4" /> 手动复制</>
+                <><RotateCcw className="w-4 h-4" /> 重试复制</>
               ) : (
                 <><Copy className="w-4 h-4" /> 复制提示词</>
               )}

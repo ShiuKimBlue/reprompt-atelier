@@ -57,7 +57,7 @@ function ThumbSquare({
         alt=""
         loading="lazy"
         decoding="async"
-        className="h-full w-full object-cover object-center select-none transition-transform duration-200 ease-[var(--motion-ease-out)] group-hover/thumb:scale-[1.04]"
+        className="lineage-thumb-img h-full w-full object-cover object-center select-none"
         draggable={false}
       />
     </button>
@@ -66,16 +66,20 @@ function ThumbSquare({
 
 interface ThumbSectionProps {
   label: string
+  scrollRef?: React.Ref<HTMLDivElement>
   children: React.ReactNode
 }
 
-function ThumbSection({ label, children }: ThumbSectionProps) {
+function ThumbSection({ label, scrollRef, children }: ThumbSectionProps) {
   return (
     <div>
       <div className="mb-1 text-[11px] font-semibold tracking-wider text-[var(--text-muted)]">
         {label}
       </div>
-      <div className="flex flex-nowrap items-center gap-2.5 overflow-x-auto px-1 py-1.5 -mx-1">
+      <div
+        ref={scrollRef}
+        className="-mx-1.5 flex flex-nowrap items-center gap-2.5 overflow-x-auto px-1.5 py-1.5"
+      >
         {children}
       </div>
     </div>
@@ -90,14 +94,24 @@ export function LineagePanel({
   prefersReducedMotion,
   onJump,
 }: LineagePanelProps) {
+  const relatedScrollRef = useRef<HTMLDivElement | null>(null)
   const activeSquareRef = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
-    activeSquareRef.current?.scrollIntoView({
-      behavior: prefersReducedMotion ? 'auto' : 'smooth',
-      inline: 'nearest',
-      block: 'nearest',
-    })
+    const container = relatedScrollRef.current
+    const active = activeSquareRef.current
+    if (!container || !active) return
+    const pad = 6
+    const left = active.offsetLeft - pad
+    const right = active.offsetLeft + active.offsetWidth + pad
+    if (left < container.scrollLeft) {
+      container.scrollTo({ left: Math.max(0, left), behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+    } else if (right > container.scrollLeft + container.clientWidth) {
+      container.scrollTo({
+        left: right - container.clientWidth,
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      })
+    }
   }, [currentItemId, prefersReducedMotion])
 
   if (!source && derivatives.length === 0 && relatedItems.length === 0) return null
@@ -105,7 +119,7 @@ export function LineagePanel({
   const activeRelatedIndex = relatedItems.findIndex((entry) => entry.id === currentItemId)
 
   return (
-    <div className="space-y-2.5 border-b border-[var(--border-color)] px-5 py-3 sm:px-6">
+    <div className="shrink-0 space-y-2.5 border-b border-[var(--border-color)] px-5 py-3 sm:px-6">
       {source && (
         <ThumbSection label="参考图">
           <ThumbSquare
@@ -132,7 +146,7 @@ export function LineagePanel({
       )}
 
       {relatedItems.length > 0 && (
-        <ThumbSection label="相关作品">
+        <ThumbSection label="相关作品" scrollRef={relatedScrollRef}>
           {relatedItems.map((entry, idx) => {
             const isActive = entry.id === currentItemId
             const direction: 'prev' | 'next' = idx < activeRelatedIndex ? 'prev' : 'next'
