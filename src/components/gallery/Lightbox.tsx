@@ -10,6 +10,8 @@ import {
   markFullImageLoaded,
   preloadImageAsset,
 } from '@/lib/galleryImageCache'
+import { getArtworkLineage } from '@/lib/galleryLineage'
+import { LineagePanel } from './LineagePanel'
 import type { PromptItem } from '@/types'
 
 const PANEL_WIDTH = 360
@@ -37,6 +39,7 @@ interface RectBox {
 interface LightboxProps {
   item: PromptItem
   items?: PromptItem[]
+  allItems?: PromptItem[]
   originRect: DOMRect
   onSelectItem?: (item: PromptItem) => void
   onClose: () => void
@@ -94,7 +97,7 @@ function dimsFromAspectRatio(aspectRatio: string): { w: number; h: number } {
   return { w: 1200, h: 800 }
 }
 
-export function Lightbox({ item, items, originRect, onSelectItem, onClose }: LightboxProps) {
+export function Lightbox({ item, items, allItems, originRect, onSelectItem, onClose }: LightboxProps) {
   const [phase, setPhase] = useState<'entering' | 'open' | 'exiting'>('entering')
   /** Only clip shell after open FLIP settles — clipping mid-travel eats edge cards. */
   const [clipShell, setClipShell] = useState(false)
@@ -119,6 +122,11 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
   const [outgoingSlide, setOutgoingSlide] = useState<OutgoingSlide | null>(null)
   const [hasSwitched, setHasSwitched] = useState(false)
   const { status: copyStatus, copy, reset: resetCopy } = useCopyToClipboard()
+  const {
+    status: sourceCopyStatus,
+    copy: copySource,
+    reset: resetSourceCopy,
+  } = useCopyToClipboard()
   const overlayRef = useRef<HTMLDivElement>(null)
   const latestItemIdRef = useRef(item.id)
   const currentItemRef = useRef(item)
@@ -140,6 +148,14 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
 
   const copied = copyStatus === 'copied'
   const copyFailed = copyStatus === 'failed'
+  const sourceCopied = sourceCopyStatus === 'copied'
+  const sourceCopyFailed = sourceCopyStatus === 'failed'
+
+  const lineage = useMemo(
+    () => getArtworkLineage(item, allItems ?? items ?? [item]),
+    [item, allItems, items],
+  )
+  const hasSource = Boolean(lineage.source)
 
   const hasMultiple = Boolean(items && items.length > 1)
   const currentIndex = useMemo(() => {
@@ -187,6 +203,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     const nextDims = getCachedNaturalDims(target.imageUrl) ?? dimsFromAspectRatio(target.aspectRatio)
     setImgDims((prev) => (prev.w === nextDims.w && prev.h === nextDims.h ? prev : nextDims))
     resetCopy()
+    resetSourceCopy()
     clearClipTimer()
     setClipShell(true)
     setSlideEpoch(switchId)
@@ -232,7 +249,7 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
         overlayRef.current?.querySelector<HTMLElement>('button[aria-label*="复制"]')?.focus()
       }
     })
-  }, [clearClipTimer, clearThumbFadeTimer, onSelectItem, prefersReducedMotion, resetCopy])
+  }, [clearClipTimer, clearThumbFadeTimer, onSelectItem, prefersReducedMotion, resetCopy, resetSourceCopy])
 
   const switchPrevRef = useRef<() => void>(() => {})
   const switchNextRef = useRef<() => void>(() => {})
@@ -292,12 +309,17 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
-  // Preload adjacent artworks and natural dimensions so prev/next transitions never jump
+  // Preload adjacent artworks and lineage neighbors so prev/next and lineage jumps never jump
   useEffect(() => {
-    if (!hasMultiple) return
-    if (prevItem) preloadImageAsset(prevItem.imageUrl)
-    if (nextItem) preloadImageAsset(nextItem.imageUrl)
-  }, [hasMultiple, prevItem, nextItem])
+    if (hasMultiple) {
+      if (prevItem) preloadImageAsset(prevItem.imageUrl)
+      if (nextItem) preloadImageAsset(nextItem.imageUrl)
+    }
+    if (lineage.source) preloadImageAsset(lineage.source.imageUrl)
+    for (const child of lineage.derivatives.slice(0, 2)) {
+      preloadImageAsset(child.imageUrl)
+    }
+  }, [hasMultiple, prevItem, nextItem, lineage])
 
   // Open: reduced-motion → open immediately; else First paint (entering) → open play
   useEffect(() => {
@@ -883,36 +905,109 @@ export function Lightbox({ item, items, originRect, onSelectItem, onClose }: Lig
                   : 'transform 320ms cubic-bezier(0.16, 1, 0.3, 1) 80ms, opacity 320ms ease-out 80ms',
           }}
         >
-          <div key={`panel-${slideEpoch}`} className={`flex-1 flex flex-col min-h-0 overflow-hidden ${panelSlideClass}`}>
-            <div className="border-b border-[var(--border-color)] px-5 pt-4 pb-3 sm:px-6 sm:pt-5">
+          <div
+            key={`panel-${slideEpoch}`}
+            data-lightbox-scroll={dims.compact ? '' : undefined}
+            className={`flex-1 flex flex-col min-h-0 ${dims.compact ? 'overflow-y-auto' : 'overflow-hidden'} ${panelSlideClass}`}
+          >
+            <div className="shrink-0 border-b border-[var(--border-color)] px-5 pt-4 pb-3 sm:px-6 sm:pt-5">
               <h2 className="text-base font-semibold leading-snug text-[var(--text-primary)] sm:text-lg">
                 {item.title}
               </h2>
             </div>
 
-            <div className="flex flex-wrap gap-2 border-b border-[var(--border-color)] px-5 py-2.5 sm:px-6">
+            <div className="shrink-0 flex flex-wrap gap-2 border-b border-[var(--border-color)] px-5 py-2.5 sm:px-6">
               <MetaBadge label="模型" value={item.model} accent />
               <MetaBadge label="比例" value={item.aspectRatio} />
               <MetaBadge label="画质" value={item.resolution} />
             </div>
 
-            <div className="flex-1 flex flex-col min-h-0 px-5 py-3.5 sm:px-6 sm:py-4">
-              <span className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-2">
-                提示词
-              </span>
+            {(lineage.source || lineage.derivatives.length > 0) && (
+              <div className="shrink-0">
+                <LineagePanel
+                  currentItem={item}
+                  source={lineage.source}
+                  derivatives={lineage.derivatives}
+                  onJump={(target, direction) => switchToItem(target, direction)}
+                />
+              </div>
+            )}
+
+            <div className={`flex flex-col px-5 py-3.5 sm:px-6 sm:py-4 ${dims.compact ? 'shrink-0' : 'flex-1 min-h-0'}`}>
+              <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  提示词
+                </span>
+                {hasSource && (
+                  <span className="rounded-full border border-[var(--border-color)] bg-[var(--bg-input)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
+                    图生图指令
+                  </span>
+                )}
+              </div>
               <div
                 data-lightbox-scroll
                 tabIndex={0}
                 aria-label="提示词全文，可滚动阅读并手动选择复制"
-                className="flex-1 min-h-0 rounded-lg overflow-y-auto p-3.5 sm:p-4 text-sm leading-relaxed text-[var(--text-secondary)] whitespace-pre-wrap break-words outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)]"
+                className={`rounded-lg p-3.5 sm:p-4 text-sm leading-relaxed text-[var(--text-secondary)] whitespace-pre-wrap break-words outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)] ${
+                  dims.compact ? '' : 'min-h-0 max-h-full overflow-y-auto'
+                }`}
                 style={{ background: 'var(--bg-input)' }}
               >
                 {item.prompt}
               </div>
+              {lineage.source && (
+                <div className="mt-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-[var(--border-color)] px-3 py-2">
+                  <span className="text-[11px] leading-snug text-[var(--text-muted)]">
+                    从头复现？先用参考底图咒语生成原图
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (lineage.source) {
+                        void copySource(lineage.source.prompt, { autoResetOnFailure: false })
+                      }
+                    }}
+                    aria-label={
+                      sourceCopied
+                        ? '底图提示词已复制'
+                        : sourceCopyFailed
+                          ? '底图提示词复制失败'
+                          : '复制参考底图完整提示词'
+                    }
+                    className="interactive-pill inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60"
+                    style={{
+                      background: sourceCopied
+                        ? 'var(--accent-light)'
+                        : sourceCopyFailed
+                          ? 'rgba(239,68,68,0.08)'
+                          : 'var(--bg-input)',
+                      color: sourceCopied
+                        ? 'var(--accent-primary)'
+                        : sourceCopyFailed
+                          ? '#EF4444'
+                          : 'var(--text-primary)',
+                    }}
+                  >
+                    {sourceCopied ? (
+                      <><Check className="h-3 w-3" /> 已复制底图</>
+                    ) : sourceCopyFailed ? (
+                      <><AlertCircle className="h-3 w-3" /> 复制失败</>
+                    ) : (
+                      <><Copy className="h-3 w-3" /> 复制底图咒语</>
+                    )}
+                  </button>
+                </div>
+              )}
               {copyFailed && (
-                <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-red-500" role="status">
+                <p className="mt-2 flex shrink-0 items-start gap-1.5 text-xs leading-relaxed text-red-500" role="status">
                   <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   剪贴板不可用，请聚焦上方提示词全文后手动选中文本复制。
+                </p>
+              )}
+              {sourceCopyFailed && (
+                <p className="mt-2 flex shrink-0 items-start gap-1.5 text-xs leading-relaxed text-red-500" role="status">
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  底图咒语复制失败，请点击上方参考底图卡片进入后手动复制。
                 </p>
               )}
             </div>

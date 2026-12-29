@@ -276,6 +276,7 @@ export function GalleryView() {
             <Lightbox
               item={lightbox.item}
               items={items}
+              allItems={stableShuffledData}
               originRect={lightbox.rect}
               onSelectItem={handleSelectLightboxItem}
               onClose={handleCloseLightbox}
