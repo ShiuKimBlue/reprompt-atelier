@@ -510,13 +510,12 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
         toggleDefaultCompareRef.current()
         return
       }
-      if (isComparingRef.current) return
-      if (e.key === 'ArrowLeft' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+      if (!isComparingRef.current && e.key === 'ArrowLeft' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
         e.preventDefault()
         switchPrevRef.current()
         return
       }
-      if (e.key === 'ArrowRight' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+      if (!isComparingRef.current && e.key === 'ArrowRight' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
         e.preventDefault()
         switchNextRef.current()
         return
