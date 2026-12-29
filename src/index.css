@@ -602,6 +602,14 @@
 .lightbox-panel-prev {
   animation: lightboxPanelPrev 240ms var(--motion-ease-out);
 }
+@keyframes compareStageEnter {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: scale(1); }
+}
+.compare-stage-enter {
+  animation: compareStageEnter 220ms var(--motion-ease-out);
+  will-change: transform, opacity;
+}
 
 /* Scroll-to-top button entrance */
 @keyframes slideUpFade {

@@ -7,6 +7,7 @@ import { Lightbox } from './Lightbox'
 import { ScrollToTopButton } from './ScrollToTopButton'
 import { useUIStore } from '@/stores/useUIStore'
 import { useSmoothScroll } from '@/hooks/useSmoothScroll'
+import { countDerivativesBySource, getCardLineageBadge } from '@/lib/galleryLineage'
 import galleryData from '@/data/gallery/gallery.json'
 import type { PromptItem } from '@/types'
 
@@ -85,6 +86,8 @@ export function GalleryView() {
     const set = new Set(rawData.map(item => item.model))
     return Array.from(set).sort()
   }, [])
+
+  const derivativeCounts = useMemo(() => countDerivativesBySource(stableShuffledData), [])
 
   useEffect(() => {
     if (selectedModel && !models.includes(selectedModel)) setSelectedModel(null)
@@ -264,7 +267,11 @@ export function GalleryView() {
                     className={`mb-4 ${filterView.animate && !prefersReducedMotion && index < 8 ? 'gallery-card-enter' : ''}`}
                     style={filterView.animate && !prefersReducedMotion && index < 8 ? { animationDelay: `${index * 16}ms` } : undefined}
                   >
-                    <GalleryCard item={item} onClick={handleCardClick} />
+                    <GalleryCard
+                      item={item}
+                      lineageBadge={getCardLineageBadge(item, derivativeCounts.get(item.id) ?? 0)}
+                      onClick={handleCardClick}
+                    />
                   </div>
                 ))}
               </Masonry>
