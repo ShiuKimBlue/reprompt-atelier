@@ -10,7 +10,7 @@ import {
   markFullImageLoaded,
   preloadImageAsset,
 } from '@/lib/galleryImageCache'
-import { getArtworkLineage, normalizePromptKey, parseAspectRatio } from '@/lib/galleryLineage'
+import { buildLineageIndex, getArtworkLineage, normalizePromptKey, parseAspectRatio } from '@/lib/galleryLineage'
 import { LineagePanel } from './LineagePanel'
 import type { PromptItem } from '@/types'
 
@@ -139,9 +139,14 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   const copied = copyStatus === 'copied'
   const copyFailed = copyStatus === 'failed'
 
+  const lineagePool = allItems ?? items
+  const lineageIndex = useMemo(
+    () => buildLineageIndex(lineagePool ?? []),
+    [lineagePool],
+  )
   const lineage = useMemo(
-    () => getArtworkLineage(item, allItems ?? items ?? [item]),
-    [item, allItems, items],
+    () => getArtworkLineage(item, lineageIndex),
+    [item, lineageIndex],
   )
 
   const hasMultiple = Boolean(items && items.length > 1)
@@ -539,7 +544,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
 
   // Layout dims from aspect / natural size (no fixed crop)
   const hasLineage = Boolean(
-    lineage.source || lineage.derivatives.length > 0 || lineage.samePromptItems.length > 0,
+    lineage.source || lineage.derivatives.length > 0 || lineage.relatedItems.length > 0,
   )
   const getLightboxDims = useCallback(() => {
     const compact = viewport.width < 768
@@ -933,7 +938,8 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
                   currentItemId={item.id}
                   source={lineage.source}
                   derivatives={lineage.derivatives}
-                  samePromptItems={lineage.samePromptItems}
+                  relatedItems={lineage.relatedItems}
+                  prefersReducedMotion={prefersReducedMotion}
                   onJump={(target, direction) => switchToItem(target, direction)}
                 />
               </div>

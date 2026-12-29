@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { preloadImageAsset } from '@/lib/galleryImageCache'
 import type { PromptItem } from '@/types'
 
@@ -5,7 +6,8 @@ interface LineagePanelProps {
   currentItemId: string
   source?: PromptItem
   derivatives: PromptItem[]
-  samePromptItems: PromptItem[]
+  relatedItems: PromptItem[]
+  prefersReducedMotion: boolean
   onJump: (target: PromptItem, direction: 'prev' | 'next') => void
 }
 
@@ -14,6 +16,7 @@ interface ThumbSquareProps {
   ariaLabel: string
   isActive?: boolean
   direction: 'prev' | 'next'
+  activeRef?: React.Ref<HTMLButtonElement>
   onJump: (target: PromptItem, direction: 'prev' | 'next') => void
 }
 
@@ -22,12 +25,14 @@ function ThumbSquare({
   ariaLabel,
   isActive = false,
   direction,
+  activeRef,
   onJump,
 }: ThumbSquareProps) {
   const thumbSrc = target.thumbnailUrl || target.imageUrl
 
   return (
     <button
+      ref={activeRef}
       type="button"
       onClick={() => {
         if (!isActive) onJump(target, direction)
@@ -67,10 +72,10 @@ interface ThumbSectionProps {
 function ThumbSection({ label, children }: ThumbSectionProps) {
   return (
     <div>
-      <div className="mb-2 text-[11px] font-semibold tracking-wider text-[var(--text-muted)]">
+      <div className="mb-1 text-[11px] font-semibold tracking-wider text-[var(--text-muted)]">
         {label}
       </div>
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-nowrap items-center gap-2.5 overflow-x-auto px-1 py-1.5 -mx-1">
         {children}
       </div>
     </div>
@@ -81,15 +86,26 @@ export function LineagePanel({
   currentItemId,
   source,
   derivatives,
-  samePromptItems,
+  relatedItems,
+  prefersReducedMotion,
   onJump,
 }: LineagePanelProps) {
-  if (!source && derivatives.length === 0 && samePromptItems.length === 0) return null
+  const activeSquareRef = useRef<HTMLButtonElement | null>(null)
 
-  const activeSimilarIndex = samePromptItems.findIndex((entry) => entry.id === currentItemId)
+  useEffect(() => {
+    activeSquareRef.current?.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      inline: 'nearest',
+      block: 'nearest',
+    })
+  }, [currentItemId, prefersReducedMotion])
+
+  if (!source && derivatives.length === 0 && relatedItems.length === 0) return null
+
+  const activeRelatedIndex = relatedItems.findIndex((entry) => entry.id === currentItemId)
 
   return (
-    <div className="space-y-3 border-b border-[var(--border-color)] px-5 py-3 sm:px-6">
+    <div className="space-y-2.5 border-b border-[var(--border-color)] px-5 py-3 sm:px-6">
       {source && (
         <ThumbSection label="参考图">
           <ThumbSquare
@@ -115,18 +131,19 @@ export function LineagePanel({
         </ThumbSection>
       )}
 
-      {samePromptItems.length > 0 && (
-        <ThumbSection label="相似作品">
-          {samePromptItems.map((entry, idx) => {
+      {relatedItems.length > 0 && (
+        <ThumbSection label="相关作品">
+          {relatedItems.map((entry, idx) => {
             const isActive = entry.id === currentItemId
-            const direction: 'prev' | 'next' = idx < activeSimilarIndex ? 'prev' : 'next'
+            const direction: 'prev' | 'next' = idx < activeRelatedIndex ? 'prev' : 'next'
             return (
               <ThumbSquare
                 key={entry.id}
                 target={entry}
-                ariaLabel={isActive ? `当前相似作品：${entry.title}` : `切换到相似作品：${entry.title}`}
+                ariaLabel={isActive ? `当前相关作品：${entry.title}` : `切换到相关作品：${entry.title}`}
                 isActive={isActive}
                 direction={direction}
+                activeRef={isActive ? activeSquareRef : undefined}
                 onJump={onJump}
               />
             )

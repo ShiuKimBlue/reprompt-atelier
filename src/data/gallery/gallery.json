@@ -63,7 +63,8 @@
     "format": "png",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/Constantine.png",
-    "thumbnailUrl": "/images/gallery-thumbs/Constantine.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Constantine.webp",
+    "collectionId": "keanu-reeves"
   },
   {
     "id": "detective-conan-outline-universe",
@@ -140,7 +141,8 @@
     "format": "webp",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/Hancock v1.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/Hancock v1.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Hancock v1.webp",
+    "collectionId": "prompt-c91fbaca"
   },
   {
     "id": "hancock-v2",
@@ -151,7 +153,8 @@
     "format": "webp",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/Hancock v2.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/Hancock v2.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Hancock v2.webp",
+    "collectionId": "prompt-c91fbaca"
   },
   {
     "id": "hancock-v3",
@@ -162,7 +165,8 @@
     "format": "webp",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/Hancock v3.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/Hancock v3.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Hancock v3.webp",
+    "collectionId": "prompt-c91fbaca"
   },
   {
     "id": "hellokitty-outline-universe",
@@ -217,7 +221,8 @@
     "format": "png",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/John Wick.png",
-    "thumbnailUrl": "/images/gallery-thumbs/John Wick.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/John Wick.webp",
+    "collectionId": "keanu-reeves"
   },
   {
     "id": "johnny-silverhand",
@@ -228,7 +233,8 @@
     "format": "png",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/Johnny Silverhand.png",
-    "thumbnailUrl": "/images/gallery-thumbs/Johnny Silverhand.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Johnny Silverhand.webp",
+    "collectionId": "keanu-reeves"
   },
   {
     "id": "mai-shiranui",
@@ -261,7 +267,8 @@
     "format": "webp",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/Morrigan Aensland v1.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/Morrigan Aensland v1.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Morrigan Aensland v1.webp",
+    "collectionId": "prompt-360c0ccb"
   },
   {
     "id": "morrigan-aensland-v3",
@@ -272,7 +279,8 @@
     "format": "webp",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/Morrigan Aensland v3.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/Morrigan Aensland v3.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Morrigan Aensland v3.webp",
+    "collectionId": "prompt-360c0ccb"
   },
   {
     "id": "my-goth-girlfriend",
@@ -294,7 +302,8 @@
     "format": "webp",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/Nami v1.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/Nami v1.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Nami v1.webp",
+    "collectionId": "prompt-f9e4799a"
   },
   {
     "id": "nami-v2",
@@ -305,7 +314,8 @@
     "format": "webp",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/Nami v2.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/Nami v2.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Nami v2.webp",
+    "collectionId": "prompt-f9e4799a"
   },
   {
     "id": "nami-v3",
@@ -316,7 +326,8 @@
     "format": "webp",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/Nami v3.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/Nami v3.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Nami v3.webp",
+    "collectionId": "prompt-f9e4799a"
   },
   {
     "id": "nami-v4",
@@ -327,7 +338,8 @@
     "format": "webp",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/Nami v4.webp",
-    "thumbnailUrl": "/images/gallery-thumbs/Nami v4.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Nami v4.webp",
+    "collectionId": "prompt-f9e4799a"
   },
   {
     "id": "neo",
@@ -338,7 +350,8 @@
     "format": "png",
     "aspectRatio": "2:3",
     "imageUrl": "/images/gallery/Neo.png",
-    "thumbnailUrl": "/images/gallery-thumbs/Neo.webp"
+    "thumbnailUrl": "/images/gallery-thumbs/Neo.webp",
+    "collectionId": "keanu-reeves"
   },
   {
     "id": "nighttime-selfie",
