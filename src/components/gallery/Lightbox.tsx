@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import { X, Copy, Check, AlertCircle, ChevronLeft, ChevronRight, ImageOff, RotateCcw } from 'lucide-react'
+import { X, Copy, Check, AlertCircle, ChevronLeft, ChevronRight, ImageOff, RotateCcw, Loader2 } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 import { getFocusableElements } from '@/lib/focusable'
@@ -23,6 +23,7 @@ const CLOSE_UNMOUNT_MS = 280
 const SLIDE_CLEAR_MS = 300
 const FULL_FADE_MS = 200
 const THUMB_UNMOUNT_FALLBACK_MS = 320
+const LOADING_BADGE_DELAY_MS = 300
 const EDGE_REVEAL_PX = 120
 
 interface OutgoingSlide {
@@ -109,6 +110,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   const [fullError, setFullError] = useState(false)
   const [thumbError, setThumbError] = useState(false)
   const [retryToken, setRetryToken] = useState(0)
+  const [delayedLoadingKey, setDelayedLoadingKey] = useState<string | null>(null)
   const [edgeNavActive, setEdgeNavActive] = useState(false)
   const [hoveredControl, setHoveredControl] = useState<'close' | 'prev' | 'next' | null>(null)
   const [slideEpoch, setSlideEpoch] = useState(0)
@@ -297,6 +299,18 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   useEffect(() => {
     fullFadeCompleteRef.current = fullFadeComplete
   }, [fullFadeComplete])
+
+  const loadingKey = `${slideEpoch}-${item.id}-${retryToken}`
+  const isAwaitingFull = !fullLoaded && !fullError && phase !== 'exiting'
+  const showQualityLoading = isAwaitingFull && delayedLoadingKey === loadingKey
+
+  useEffect(() => {
+    if (!isAwaitingFull) return
+    const timer = setTimeout(() => {
+      setDelayedLoadingKey(loadingKey)
+    }, LOADING_BADGE_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [isAwaitingFull, loadingKey])
 
   useEffect(() => {
     mountedRef.current = true
@@ -941,10 +955,16 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
               </h2>
             </div>
 
-            <div className="shrink-0 flex flex-wrap gap-2 border-b border-[var(--border-color)] px-5 py-2.5 sm:px-6">
+            <div className="shrink-0 flex flex-wrap gap-1.5 border-b border-[var(--border-color)] px-5 py-2.5 sm:px-6">
               <MetaBadge label="模型" value={item.model} accent />
               <MetaBadge label="比例" value={item.aspectRatio} />
-              <MetaBadge label="画质" value={item.resolution} />
+              <MetaBadge
+                label="画质"
+                value={item.resolution}
+                loading={showQualityLoading}
+                loadingLabel="正在加载原图…"
+                prefersReducedMotion={prefersReducedMotion}
+              />
             </div>
 
             <LineagePanel
@@ -1052,10 +1072,26 @@ function LightboxOverlayButton({
   )
 }
 
-function MetaBadge({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+function MetaBadge({
+  label,
+  value,
+  accent,
+  loading,
+  loadingLabel = '正在加载原图…',
+  prefersReducedMotion,
+}: {
+  label: string
+  value: string
+  accent?: boolean
+  loading?: boolean
+  loadingLabel?: string
+  prefersReducedMotion?: boolean
+}) {
   return (
     <span
-      className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg"
+      title={loading ? loadingLabel : undefined}
+      aria-busy={loading || undefined}
+      className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg whitespace-nowrap"
       style={{
         background: accent ? 'var(--accent-light)' : 'var(--bg-input)',
         color: accent ? 'var(--accent-primary)' : 'var(--text-muted)',
@@ -1063,6 +1099,23 @@ function MetaBadge({ label, value, accent }: { label: string; value: string; acc
     >
       <span className="font-semibold">{label}</span>
       <span className="font-medium">{value}</span>
+      {loading &&
+        (prefersReducedMotion ? (
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-65"
+          />
+        ) : (
+          <Loader2
+            aria-hidden="true"
+            className="h-3 w-3 shrink-0 animate-spin opacity-75"
+          />
+        ))}
+      {loading !== undefined && (
+        <span className="sr-only" aria-live="polite">
+          {loading ? '正在加载原图' : ''}
+        </span>
+      )}
     </span>
   )
 }
