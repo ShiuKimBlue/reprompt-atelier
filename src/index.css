@@ -349,6 +349,20 @@
   transition-duration: var(--motion-duration-press);
 }
 
+/* Gallery stacked album spines: subtle physical depth without overlaying cover image */
+.album-spine-mid,
+.album-spine-back {
+  transition: transform var(--motion-duration-hover) var(--motion-ease-out);
+}
+@media (hover: hover) {
+  .album-stack:hover .album-spine-mid {
+    transform: translateY(-1.5px);
+  }
+  .album-stack:hover .album-spine-back {
+    transform: translateY(-3px);
+  }
+}
+
 .interactive-pill {
   transition:
     transform var(--motion-duration-press) var(--motion-ease-out),
@@ -791,7 +805,9 @@ pre > code {
   .lightbox-overlay-btn:active,
   .interactive-pill:active,
   .group:hover .interactive-media,
-  .group:active .interactive-media {
+  .group:active .interactive-media,
+  .album-stack:hover .album-spine-mid,
+  .album-stack:hover .album-spine-back {
     transform: none !important;
   }
 

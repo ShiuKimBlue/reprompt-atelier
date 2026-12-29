@@ -8,6 +8,7 @@ const PREFETCH_HOVER_DELAY_MS = 120
 
 interface GalleryCardProps {
   item: PromptItem
+  albumCount?: number
   onClick: (item: PromptItem, rect: DOMRect) => void
 }
 
@@ -17,7 +18,7 @@ function toCssAspectRatio(aspectRatio: string): string | undefined {
 }
 
 export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
-  ({ item, onClick }, ref) => {
+  ({ item, albumCount = 1, onClick }, ref) => {
     const [thumbFailed, setThumbFailed] = useState(false)
     const [imgError, setImgError] = useState(false)
     const prefetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -63,13 +64,21 @@ export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
 
     const displaySrc = thumbFailed || !item.thumbnailUrl ? item.imageUrl : item.thumbnailUrl
 
-    return (
+    const isAlbum = albumCount > 1
+    const hasThirdLayer = albumCount >= 3
+    const altText = isAlbum
+      ? `${item.title}，相册共 ${albumCount} 张，模型 ${item.model}`
+      : `${item.title}，模型 ${item.model}`
+
+    const card = (
       <div
         ref={ref}
         data-gallery-id={item.id}
         role="button"
         tabIndex={0}
-        className="group rounded-xl overflow-clip cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]"
+        className={`group rounded-xl overflow-clip cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)] ${
+          isAlbum ? 'relative z-10' : ''
+        }`}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
         onPointerEnter={(e) => {
@@ -88,7 +97,7 @@ export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
         ) : (
           <img
             src={displaySrc}
-            alt={`${item.title}，模型 ${item.model}`}
+            alt={altText}
             loading="lazy"
             decoding="async"
             className="interactive-media block w-full h-auto"
@@ -96,6 +105,26 @@ export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
             onError={handleImageError}
           />
         )}
+      </div>
+    )
+
+    if (!isAlbum) return card
+
+    return (
+      <div className={`album-stack relative ${hasThirdLayer ? 'pt-2.5' : 'pt-1.5'}`}>
+        {hasThirdLayer && (
+          <span
+            aria-hidden="true"
+            className="album-spine-back pointer-events-none absolute left-4 right-4 top-0 h-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)] opacity-70 dark:opacity-55"
+          />
+        )}
+        <span
+          aria-hidden="true"
+          className={`album-spine-mid pointer-events-none absolute left-2 right-2 h-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:bg-[var(--bg-hover)] dark:shadow-none ${
+            hasThirdLayer ? 'top-[5px]' : 'top-0'
+          }`}
+        />
+        {card}
       </div>
     )
   }

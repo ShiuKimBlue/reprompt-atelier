@@ -7,6 +7,7 @@ import { Lightbox } from './Lightbox'
 import { ScrollToTopButton } from './ScrollToTopButton'
 import { useUIStore } from '@/stores/useUIStore'
 import { useSmoothScroll } from '@/hooks/useSmoothScroll'
+import { buildLightboxSequence, groupGalleryAlbums } from '@/lib/galleryAlbums'
 import galleryData from '@/data/gallery/gallery.json'
 import type { PromptItem } from '@/types'
 
@@ -90,11 +91,14 @@ export function GalleryView() {
     if (selectedModel && !models.includes(selectedModel)) setSelectedModel(null)
   }, [models, selectedModel, setSelectedModel])
 
-  const items = useMemo(() => {
+  const filteredItems = useMemo(() => {
     return selectedModel
       ? stableShuffledData.filter(item => item.model === selectedModel)
       : stableShuffledData
   }, [selectedModel])
+
+  const albums = useMemo(() => groupGalleryAlbums(filteredItems), [filteredItems])
+  const lightboxItems = useMemo(() => buildLightboxSequence(albums), [albums])
 
   const activePillKey = selectedModel ?? ALL_MODELS_KEY
 
@@ -258,13 +262,17 @@ export function GalleryView() {
                 className="flex gap-4"
                 columnClassName="bg-clip-padding"
               >
-                {items.map((item, index) => (
+                {albums.map((album, index) => (
                   <div
-                    key={item.id}
+                    key={album.id}
                     className={`mb-4 ${filterView.animate && !prefersReducedMotion && index < 8 ? 'gallery-card-enter' : ''}`}
                     style={filterView.animate && !prefersReducedMotion && index < 8 ? { animationDelay: `${index * 16}ms` } : undefined}
                   >
-                    <GalleryCard item={item} onClick={handleCardClick} />
+                    <GalleryCard
+                      item={album.cover}
+                      albumCount={album.items.length}
+                      onClick={handleCardClick}
+                    />
                   </div>
                 ))}
               </Masonry>
@@ -275,7 +283,7 @@ export function GalleryView() {
           {lightbox && (
             <Lightbox
               item={lightbox.item}
-              items={items}
+              items={lightboxItems}
               allItems={stableShuffledData}
               originRect={lightbox.rect}
               onSelectItem={handleSelectLightboxItem}
