@@ -72,7 +72,6 @@ export interface PromptItem {
   format: 'png' | 'webp' | 'jpeg' | 'jpg'
   aspectRatio: string
   sourceId?: string
-  relation?: string
 }
 
 export interface RepromptRecord {

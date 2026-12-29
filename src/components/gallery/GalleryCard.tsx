@@ -1,14 +1,13 @@
 import { forwardRef, useState, useCallback, useRef, useEffect } from 'react'
-import { GitBranch, ImageOff } from 'lucide-react'
+import { ImageOff } from 'lucide-react'
 import { preloadImageAsset } from '@/lib/galleryImageCache'
-import { parseAspectRatio, type CardLineageBadge } from '@/lib/galleryLineage'
+import { parseAspectRatio } from '@/lib/galleryLineage'
 import type { PromptItem } from '@/types'
 
 const PREFETCH_HOVER_DELAY_MS = 120
 
 interface GalleryCardProps {
   item: PromptItem
-  lineageBadge?: CardLineageBadge | null
   onClick: (item: PromptItem, rect: DOMRect) => void
 }
 
@@ -18,7 +17,7 @@ function toCssAspectRatio(aspectRatio: string): string | undefined {
 }
 
 export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
-  ({ item, lineageBadge = null, onClick }, ref) => {
+  ({ item, onClick }, ref) => {
     const [thumbFailed, setThumbFailed] = useState(false)
     const [imgError, setImgError] = useState(false)
     const prefetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -70,7 +69,7 @@ export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
         data-gallery-id={item.id}
         role="button"
         tabIndex={0}
-        className="group relative rounded-xl overflow-clip cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]"
+        className="group rounded-xl overflow-clip cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-main)]"
         onClick={handleClick}
         onKeyDown={handleKeyDown}
         onPointerEnter={(e) => {
@@ -87,26 +86,15 @@ export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(
             <span className="text-[11px] text-[var(--text-muted)]">图片加载失败 · 点击仍可查看提示词</span>
           </div>
         ) : (
-          <>
-            <img
-              src={displaySrc}
-              alt={`${item.title}，模型 ${item.model}${lineageBadge ? `，${lineageBadge.label}` : ''}`}
-              loading="lazy"
-              decoding="async"
-              className="interactive-media block w-full h-auto"
-              style={cssAspectRatio ? { aspectRatio: cssAspectRatio } : undefined}
-              onError={handleImageError}
-            />
-            {lineageBadge && (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/50 px-2 py-0.5 text-[10px] font-medium leading-none tracking-wide text-white/95 backdrop-blur-md"
-              >
-                <GitBranch className="h-2.5 w-2.5" />
-                {lineageBadge.label}
-              </span>
-            )}
-          </>
+          <img
+            src={displaySrc}
+            alt={`${item.title}，模型 ${item.model}`}
+            loading="lazy"
+            decoding="async"
+            className="interactive-media block w-full h-auto"
+            style={cssAspectRatio ? { aspectRatio: cssAspectRatio } : undefined}
+            onError={handleImageError}
+          />
         )}
       </div>
     )

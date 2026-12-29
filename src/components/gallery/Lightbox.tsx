@@ -11,7 +11,6 @@ import {
   preloadImageAsset,
 } from '@/lib/galleryImageCache'
 import { getArtworkLineage, parseAspectRatio } from '@/lib/galleryLineage'
-import { CompareStage } from './CompareStage'
 import { LineagePanel } from './LineagePanel'
 import type { PromptItem } from '@/types'
 
@@ -115,14 +114,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   const [incomingAnimating, setIncomingAnimating] = useState(false)
   const [outgoingSlide, setOutgoingSlide] = useState<OutgoingSlide | null>(null)
   const [hasSwitched, setHasSwitched] = useState(false)
-  const [comparePartnerId, setComparePartnerId] = useState<string | null>(null)
-  const [exitingFromCompare, setExitingFromCompare] = useState(false)
   const { status: copyStatus, copy, reset: resetCopy } = useCopyToClipboard()
-  const {
-    status: sourceCopyStatus,
-    copy: copySource,
-    reset: resetSourceCopy,
-  } = useCopyToClipboard()
   const overlayRef = useRef<HTMLDivElement>(null)
   const latestItemIdRef = useRef(item.id)
   const currentItemRef = useRef(item)
@@ -144,30 +136,11 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
 
   const copied = copyStatus === 'copied'
   const copyFailed = copyStatus === 'failed'
-  const sourceCopied = sourceCopyStatus === 'copied'
-  const sourceCopyFailed = sourceCopyStatus === 'failed'
 
   const lineage = useMemo(
     () => getArtworkLineage(item, allItems ?? items ?? [item]),
     [item, allItems, items],
   )
-  const hasSource = Boolean(lineage.source)
-  const comparePair = useMemo(() => {
-    if (!comparePartnerId) return null
-    if (lineage.source?.id === comparePartnerId) {
-      return { source: lineage.source, derivative: item }
-    }
-    const child = lineage.derivatives.find((entry) => entry.id === comparePartnerId)
-    if (child) {
-      return { source: item, derivative: child }
-    }
-    return null
-  }, [comparePartnerId, lineage, item])
-  const isComparing = Boolean(comparePair)
-  const isComparingRef = useRef(isComparing)
-  const exitCompareRef = useRef<() => void>(() => {})
-  const toggleDefaultCompareRef = useRef<() => void>(() => {})
-  const comparePartnerIdRef = useRef<string | null>(comparePartnerId)
 
   const hasMultiple = Boolean(items && items.length > 1)
   const currentIndex = useMemo(() => {
@@ -198,11 +171,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     }
   }, [])
 
-  const switchToItem = useCallback((
-    target: PromptItem | undefined,
-    direction?: 'prev' | 'next',
-    options?: { skipSlide?: boolean },
-  ) => {
+  const switchToItem = useCallback((target: PromptItem | undefined, direction?: 'prev' | 'next') => {
     if (!target || !onSelectItem || closingRef.current) return
     const previous = currentItemRef.current
     const prevHadError = bothFailedRef.current
@@ -211,7 +180,6 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
 
     clearThumbFadeTimer()
     retryTokenRef.current = 0
-    setComparePartnerId(null)
     setFullLoaded(targetLoaded)
     setFullFadeComplete(targetLoaded)
     setFullError(false)
@@ -220,7 +188,6 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     const nextDims = getCachedNaturalDims(target.imageUrl) ?? dimsFromAspectRatio(target.aspectRatio)
     setImgDims((prev) => (prev.w === nextDims.w && prev.h === nextDims.h ? prev : nextDims))
     resetCopy()
-    resetSourceCopy()
     clearClipTimer()
     setClipShell(true)
     setSlideEpoch(switchId)
@@ -230,7 +197,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
       switchAnimTimerRef.current = null
     }
 
-    if (!prefersReducedMotion && direction && !options?.skipSlide) {
+    if (!prefersReducedMotion && direction) {
       setHasSwitched(true)
       setSwitchDirection(direction)
       setIncomingAnimating(true)
@@ -266,40 +233,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
         overlayRef.current?.querySelector<HTMLElement>('button[data-lightbox-primary-copy]')?.focus()
       }
     })
-  }, [clearClipTimer, clearThumbFadeTimer, onSelectItem, prefersReducedMotion, resetCopy, resetSourceCopy])
-
-  const exitCompare = useCallback(() => {
-    const partnerId = comparePartnerIdRef.current
-    const active = document.activeElement as HTMLElement | null
-    const focusInsideStage = Boolean(
-      active && (active === document.body || active.closest('[data-compare-stage]')),
-    )
-    setComparePartnerId(null)
-    if (focusInsideStage) {
-      requestAnimationFrame(() => {
-        if (!mountedRef.current || closingRef.current) return
-        const targetBtn = partnerId
-          ? overlayRef.current?.querySelector<HTMLElement>(
-              `button[data-lineage-compare="${CSS.escape(partnerId)}"]`,
-            )
-          : null
-        ;(targetBtn ?? overlayRef.current?.querySelector<HTMLElement>('button[data-lightbox-primary-copy]'))?.focus()
-      })
-    }
-  }, [])
-
-  const handleToggleCompare = useCallback((target: PromptItem) => {
-    if (closingRef.current) return
-    if (comparePartnerIdRef.current === target.id) {
-      exitCompare()
-      return
-    }
-    preloadImageAsset(target.imageUrl)
-    setHasSwitched(true)
-    clearClipTimer()
-    setClipShell(true)
-    setComparePartnerId(target.id)
-  }, [clearClipTimer, exitCompare])
+  }, [clearClipTimer, clearThumbFadeTimer, onSelectItem, prefersReducedMotion, resetCopy])
 
   const switchPrevRef = useRef<() => void>(() => {})
   const switchNextRef = useRef<() => void>(() => {})
@@ -308,27 +242,6 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     switchPrevRef.current = () => switchToItem(prevItem, 'prev')
     switchNextRef.current = () => switchToItem(nextItem, 'next')
   }, [nextItem, prevItem, switchToItem])
-
-  useEffect(() => {
-    isComparingRef.current = isComparing
-    comparePartnerIdRef.current = comparePartnerId
-  }, [isComparing, comparePartnerId])
-
-  useEffect(() => {
-    exitCompareRef.current = exitCompare
-  }, [exitCompare])
-
-  useEffect(() => {
-    toggleDefaultCompareRef.current = () => {
-      if (isComparingRef.current) {
-        exitCompare()
-        return
-      }
-      const defaultPartner = lineage.source ?? lineage.derivatives[0]
-      if (!defaultPartner) return
-      handleToggleCompare(defaultPartner)
-    }
-  }, [lineage, handleToggleCompare, exitCompare])
 
   const clearExitTimer = useCallback(() => {
     if (exitTimerRef.current) {
@@ -461,17 +374,6 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
         return
       }
 
-      if (isComparingRef.current) {
-        setExitingFromCompare(true)
-        setPhase('exiting')
-        exitTimerRef.current = setTimeout(() => {
-          exitTimerRef.current = null
-          onClose()
-        }, CLOSE_UNMOUNT_MS)
-        return
-      }
-
-      setComparePartnerId(null)
       setFirstRect((prev) => remeasureOriginCard(item.id, prev))
       setPhase('exiting')
       exitTimerRef.current = setTimeout(() => {
@@ -489,33 +391,15 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (isComparingRef.current) {
-          e.preventDefault()
-          exitCompareRef.current()
-          return
-        }
         handleCloseRef.current()
         return
       }
-      const target = e.target as HTMLElement | null
-      const inEditable = Boolean(
-        target && (
-          target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable
-        ),
-      )
-      if (!inEditable && !e.repeat && (e.key === 'c' || e.key === 'C') && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
-        toggleDefaultCompareRef.current()
-        return
-      }
-      if (!isComparingRef.current && e.key === 'ArrowLeft' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+      if (e.key === 'ArrowLeft' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
         e.preventDefault()
         switchPrevRef.current()
         return
       }
-      if (!isComparingRef.current && e.key === 'ArrowRight' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+      if (e.key === 'ArrowRight' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
         e.preventDefault()
         switchNextRef.current()
         return
@@ -647,41 +531,10 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   const hasLineage = Boolean(lineage.source || lineage.derivatives.length > 0)
   const getLightboxDims = useCallback(() => {
     const compact = viewport.width < 768
-    const maxW =
-      !compact && isComparing && viewport.width >= 900
-        ? Math.min(viewport.width - 136, 1800)
-        : Math.min(viewport.width * (compact ? 0.96 : 0.94), 1800)
+    const maxW = Math.min(viewport.width * (compact ? 0.96 : 0.94), 1800)
     const maxH = Math.min(viewport.height * 0.94, 1080)
     const panelW = compact ? Math.min(maxW, 420) : PANEL_WIDTH
     const compactPanelH = Math.min(viewport.height * 0.4, 340)
-
-    if (isComparing) {
-      if (compact) {
-        const imgH = Math.max(maxH - compactPanelH, 120)
-        const clampedPanelH = Math.max(120, Math.min(compactPanelH, maxH - imgH))
-        return {
-          totalW: panelW,
-          totalH: imgH + clampedPanelH,
-          imgW: panelW,
-          imgH,
-          stageH: imgH,
-          panelW,
-          panelH: clampedPanelH,
-          compact,
-        }
-      }
-      const imgW = Math.max(maxW - panelW, 320)
-      return {
-        totalW: imgW + panelW,
-        totalH: maxH,
-        imgW,
-        imgH: maxH,
-        stageH: maxH,
-        panelW,
-        panelH: maxH,
-        compact,
-      }
-    }
 
     const aspect = imgDims.w / imgDims.h
     const imgAreaW = compact ? panelW : maxW - panelW
@@ -728,7 +581,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
       panelH: stageH,
       compact,
     }
-  }, [imgDims, viewport, isComparing, hasLineage])
+  }, [imgDims, viewport, hasLineage])
 
   const dims = getLightboxDims()
 
@@ -778,7 +631,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
 
   const chromeOpen = phase === 'open'
   const overlayOpen = phase === 'open'
-  const showSequenceNav = Boolean(hasMultiple && currentIndex >= 0 && onSelectItem && !isComparing)
+  const showSequenceNav = Boolean(hasMultiple && currentIndex >= 0 && onSelectItem)
   const panelScrollUnified = dims.compact || dims.panelH < 560
   const navArrowsVisible = showSequenceNav && chromeOpen && (edgeNavActive || hoveredControl !== null)
 
@@ -891,11 +744,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
           height: dims.totalH,
           borderRadius: 0,
           overflow: clipShell ? 'hidden' : 'visible',
-          opacity: exitingFromCompare ? 0 : 1,
-          transform: exitingFromCompare ? 'scale(0.96)' : undefined,
-          transition: exitingFromCompare
-            ? `opacity ${CLOSE_MS}ms ease-in, transform ${CLOSE_MS}ms ease-in`
-            : containerMorphTransition,
+          transition: containerMorphTransition,
         }}
       >
         <div
@@ -912,7 +761,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
                 : 'background-color 300ms ease-out',
           }}
           onTouchStart={(e) => {
-            if (!showSequenceNav || isComparing || phase !== 'open' || e.touches?.length !== 1) {
+            if (!showSequenceNav || phase !== 'open' || e.touches?.length !== 1) {
               touchStartRef.current = null
               return
             }
@@ -922,7 +771,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
           onTouchEnd={(e) => {
             const start = touchStartRef.current
             touchStartRef.current = null
-            if (!start || !showSequenceNav || isComparing || phase !== 'open' || e.changedTouches?.length !== 1) return
+            if (!start || !showSequenceNav || phase !== 'open' || e.changedTouches?.length !== 1) return
             const t = e.changedTouches[0]
             if (!t) return
             const dx = t.clientX - start.x
@@ -936,27 +785,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
             touchStartRef.current = null
           }}
         >
-          {comparePair ? (
-            <CompareStage
-              sourceItem={comparePair.source}
-              derivativeItem={comparePair.derivative}
-              activeItemId={item.id}
-              stageW={dims.imgW}
-              stageH={dims.stageH}
-              compact={dims.compact}
-              prefersReducedMotion={prefersReducedMotion}
-              onSelectFrame={(target, direction) => {
-                if (target.id === item.id) {
-                  exitCompare()
-                  return
-                }
-                switchToItem(target, direction, { skipSlide: true })
-              }}
-              onExitCompare={exitCompare}
-            />
-          ) : (
-            <>
-              {outgoingSlide && !prefersReducedMotion && (
+          {outgoingSlide && !prefersReducedMotion && (
             <div
               key={`out-${outgoingSlide.key}`}
               aria-hidden="true"
@@ -1048,8 +877,6 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
               )}
             </div>
           )}
-            </>
-          )}
         </div>
 
         <div
@@ -1094,24 +921,15 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
                   currentItem={item}
                   source={lineage.source}
                   derivatives={lineage.derivatives}
-                  comparePartnerId={comparePartnerId}
-                  onJump={(target, direction) => switchToItem(target, direction, { skipSlide: isComparing })}
-                  onToggleCompare={handleToggleCompare}
+                  onJump={(target, direction) => switchToItem(target, direction)}
                 />
               </div>
             )}
 
             <div className={`flex flex-col px-5 py-3.5 sm:px-6 sm:py-4 ${panelScrollUnified ? 'shrink-0' : 'flex-1 min-h-0'}`}>
-              <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  提示词
-                </span>
-                {hasSource && (
-                  <span className="rounded-full border border-[var(--border-color)] bg-[var(--bg-input)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
-                    图生图指令
-                  </span>
-                )}
-              </div>
+              <span className="mb-2 shrink-0 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                提示词
+              </span>
               <div
                 data-lightbox-scroll
                 tabIndex={0}
@@ -1123,59 +941,10 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
               >
                 {item.prompt}
               </div>
-              {lineage.source && (
-                <div className="mt-2.5 flex shrink-0 items-center justify-between gap-2 rounded-lg border border-dashed border-[var(--border-color)] px-3 py-2">
-                  <span className="min-w-0 truncate text-[11px] leading-snug text-[var(--text-muted)]">
-                    从头复现？先生成参考底图
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (lineage.source) {
-                        void copySource(lineage.source.prompt, { autoResetOnFailure: false })
-                      }
-                    }}
-                    aria-label={
-                      sourceCopied
-                        ? '底图提示词已复制'
-                        : sourceCopyFailed
-                          ? '底图提示词复制失败'
-                          : '复制参考底图完整提示词'
-                    }
-                    className="interactive-pill inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60"
-                    style={{
-                      background: sourceCopied
-                        ? 'var(--accent-light)'
-                        : sourceCopyFailed
-                          ? 'rgba(239,68,68,0.08)'
-                          : 'var(--bg-input)',
-                      color: sourceCopied
-                        ? 'var(--accent-primary)'
-                        : sourceCopyFailed
-                          ? '#EF4444'
-                          : 'var(--text-primary)',
-                    }}
-                  >
-                    {sourceCopied ? (
-                      <><Check className="h-3 w-3" /> 已复制底图</>
-                    ) : sourceCopyFailed ? (
-                      <><AlertCircle className="h-3 w-3" /> 复制失败</>
-                    ) : (
-                      <><Copy className="h-3 w-3" /> 复制底图咒语</>
-                    )}
-                  </button>
-                </div>
-              )}
               {copyFailed && (
                 <p className="mt-2 flex shrink-0 items-start gap-1.5 text-xs leading-relaxed text-red-500" role="status">
                   <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   剪贴板不可用，请聚焦上方提示词全文后手动选中文本复制。
-                </p>
-              )}
-              {sourceCopyFailed && (
-                <p className="mt-2 flex shrink-0 items-start gap-1.5 text-xs leading-relaxed text-red-500" role="status">
-                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  底图咒语复制失败，请点击上方参考底图卡片进入后手动复制。
                 </p>
               )}
             </div>
