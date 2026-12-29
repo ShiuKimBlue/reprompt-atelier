@@ -3,6 +3,11 @@ import type { PromptItem } from '@/types'
 export interface ArtworkLineage {
   source?: PromptItem
   derivatives: PromptItem[]
+  samePromptItems: PromptItem[]
+}
+
+export function normalizePromptKey(prompt: string): string {
+  return prompt.replace(/\r\n/g, '\n').trim()
 }
 
 export function getArtworkLineage(item: PromptItem, allItems: PromptItem[]): ArtworkLineage {
@@ -12,7 +17,14 @@ export function getArtworkLineage(item: PromptItem, allItems: PromptItem[]): Art
   const derivatives = allItems
     .filter((entry) => entry.sourceId === item.id)
     .sort((a, b) => a.id.localeCompare(b.id))
-  return { source, derivatives }
+
+  const promptKey = normalizePromptKey(item.prompt)
+  const matches = allItems
+    .filter((entry) => normalizePromptKey(entry.prompt) === promptKey)
+    .sort((a, b) => a.id.localeCompare(b.id))
+  const samePromptItems = matches.length > 1 ? matches : []
+
+  return { source, derivatives, samePromptItems }
 }
 
 export function parseAspectRatio(aspectRatio: string): { w: number; h: number } | null {
