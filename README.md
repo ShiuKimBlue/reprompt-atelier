@@ -197,14 +197,14 @@ src/
 │   └── ErrorBoundary.tsx
 ├── stores/            # Zustand state (4 stores)
 ├── data/
-│   ├── gallery/       # 58 artworks metadata
+│   ├── gallery/       # 59 artworks metadata
 │   └── grimoire/      # Knowledge base index
 └── lib/               # LangChain agents, utilities
 
 public/
 ├── data/grimoire/chapters/  # 132 pages
 └── images/
-    ├── gallery/             # 58 artworks
+    ├── gallery/             # 59 artworks
     └── grimoire/            # 137 illustrations
 ```
 
