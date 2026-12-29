@@ -45,7 +45,7 @@ export function AlbumFilmstrip({
       aria-label={`同提示词相册，共 ${items.length} 张`}
       className="flex h-[56px] w-full shrink-0 items-center justify-center gap-3 border-t border-white/10 bg-black/30 px-3 sm:px-5"
     >
-      <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto py-1">
+      <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto px-1.5 py-1.5">
         {items.map((entry, idx) => {
           const isActive = entry.id === activeItemId
           const size = getThumbSize(entry.aspectRatio)
