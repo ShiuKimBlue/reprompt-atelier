@@ -4,6 +4,7 @@ import { X, Copy, Check, AlertCircle, ChevronLeft, ChevronRight, ImageOff, Rotat
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard'
 import { getFocusableElements } from '@/lib/focusable'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   cacheNaturalDims,
   getCachedNaturalDims,
@@ -962,7 +963,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
                 label="画质"
                 value={item.resolution}
                 loading={showQualityLoading}
-                loadingLabel="正在加载原图…"
+                loadingLabel="原图加载中…"
                 prefersReducedMotion={prefersReducedMotion}
               />
             </div>
@@ -1077,7 +1078,7 @@ function MetaBadge({
   value,
   accent,
   loading,
-  loadingLabel = '正在加载原图…',
+  loadingLabel = '原图加载中…',
   prefersReducedMotion,
 }: {
   label: string
@@ -1087,9 +1088,8 @@ function MetaBadge({
   loadingLabel?: string
   prefersReducedMotion?: boolean
 }) {
-  return (
+  const badge = (
     <span
-      title={loading ? loadingLabel : undefined}
       aria-busy={loading || undefined}
       className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg whitespace-nowrap"
       style={{
@@ -1113,9 +1113,27 @@ function MetaBadge({
         ))}
       {loading !== undefined && (
         <span className="sr-only" aria-live="polite">
-          {loading ? '正在加载原图' : ''}
+          {loading ? loadingLabel.replace(/…$/, '') : ''}
         </span>
       )}
     </span>
+  )
+
+  if (loading === undefined) return badge
+
+  return (
+    <Tooltip
+      disabled={!loading}
+      onOpenChange={(_open, details) => {
+        if (details.reason === 'escape-key') {
+          details.allowPropagation()
+        }
+      }}
+    >
+      <TooltipTrigger render={badge} />
+      <TooltipContent side="bottom" sideOffset={6}>
+        {loadingLabel}
+      </TooltipContent>
+    </Tooltip>
   )
 }
