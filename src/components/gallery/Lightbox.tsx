@@ -10,11 +10,14 @@ import {
   markFullImageLoaded,
   preloadImageAsset,
 } from '@/lib/galleryImageCache'
+import { buildAlbumLookup, type GalleryAlbum } from '@/lib/galleryAlbums'
 import { getArtworkLineage, parseAspectRatio } from '@/lib/galleryLineage'
+import { AlbumFilmstrip } from './AlbumFilmstrip'
 import { LineagePanel } from './LineagePanel'
 import type { PromptItem } from '@/types'
 
 const PANEL_WIDTH = 360
+const FILMSTRIP_HEIGHT = 56
 const OPEN_MS = 420
 const CLOSE_MS = 260
 const CLOSE_UNMOUNT_MS = 280
@@ -40,6 +43,7 @@ interface LightboxProps {
   item: PromptItem
   items?: PromptItem[]
   allItems?: PromptItem[]
+  albums?: GalleryAlbum[]
   originRect: DOMRect
   onSelectItem?: (item: PromptItem) => void
   onClose: () => void
@@ -90,7 +94,7 @@ function dimsFromAspectRatio(aspectRatio: string): { w: number; h: number } {
   return parsed ? { w: parsed.w * 100, h: parsed.h * 100 } : { w: 1200, h: 800 }
 }
 
-export function Lightbox({ item, items, allItems, originRect, onSelectItem, onClose }: LightboxProps) {
+export function Lightbox({ item, items, allItems, albums, originRect, onSelectItem, onClose }: LightboxProps) {
   const [phase, setPhase] = useState<'entering' | 'open' | 'exiting'>('entering')
   /** Only clip shell after open FLIP settles — clipping mid-travel eats edge cards. */
   const [clipShell, setClipShell] = useState(false)
@@ -110,8 +114,10 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   const [edgeNavActive, setEdgeNavActive] = useState(false)
   const [hoveredControl, setHoveredControl] = useState<'close' | 'prev' | 'next' | null>(null)
   const [slideEpoch, setSlideEpoch] = useState(0)
+  const [panelEpoch, setPanelEpoch] = useState(0)
   const [switchDirection, setSwitchDirection] = useState<'prev' | 'next' | null>(null)
   const [incomingAnimating, setIncomingAnimating] = useState(false)
+  const [panelAnimating, setPanelAnimating] = useState(false)
   const [outgoingSlide, setOutgoingSlide] = useState<OutgoingSlide | null>(null)
   const [hasSwitched, setHasSwitched] = useState(false)
   const { status: copyStatus, copy, reset: resetCopy } = useCopyToClipboard()
@@ -141,6 +147,11 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     () => getArtworkLineage(item, allItems ?? items ?? [item]),
     [item, allItems, items],
   )
+  const albumLookup = useMemo(() => buildAlbumLookup(albums ?? []), [albums])
+  const albumLookupRef = useRef(albumLookup)
+  const currentAlbum = albumLookup.get(item.id)
+  const albumMembers = currentAlbum && currentAlbum.items.length > 1 ? currentAlbum.items : undefined
+  const hasFilmstrip = Boolean(albumMembers)
 
   const hasMultiple = Boolean(items && items.length > 1)
   const currentIndex = useMemo(() => {
@@ -191,6 +202,14 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     clearClipTimer()
     setClipShell(true)
     setSlideEpoch(switchId)
+    const prevAlbum = albumLookupRef.current.get(previous.id)
+    const nextAlbum = albumLookupRef.current.get(target.id)
+    const isSameAlbum = Boolean(
+      prevAlbum && nextAlbum && prevAlbum.id === nextAlbum.id && prevAlbum.items.length > 1,
+    )
+    if (!isSameAlbum) {
+      setPanelEpoch(switchId)
+    }
 
     if (switchAnimTimerRef.current) {
       clearTimeout(switchAnimTimerRef.current)
@@ -201,6 +220,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
       setHasSwitched(true)
       setSwitchDirection(direction)
       setIncomingAnimating(true)
+      setPanelAnimating(!isSameAlbum)
       setOutgoingSlide(
         prevHadError
           ? null
@@ -217,15 +237,18 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
         switchAnimTimerRef.current = null
         setOutgoingSlide(null)
         setIncomingAnimating(false)
+        setPanelAnimating(false)
       }, SLIDE_CLEAR_MS)
     } else {
       setSwitchDirection(null)
       setIncomingAnimating(false)
+      setPanelAnimating(false)
       setOutgoingSlide(null)
     }
 
     onSelectItem(target)
-    const card = document.querySelector<HTMLElement>(`[data-gallery-id="${CSS.escape(target.id)}"]`)
+    const anchorCardId = nextAlbum?.cover.id ?? target.id
+    const card = document.querySelector<HTMLElement>(`[data-gallery-id="${CSS.escape(anchorCardId)}"]`)
     card?.scrollIntoView({ block: 'nearest', behavior: 'auto' })
     requestAnimationFrame(() => {
       const active = document.activeElement
@@ -254,6 +277,10 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     latestItemIdRef.current = item.id
     currentItemRef.current = item
   }, [item])
+
+  useEffect(() => {
+    albumLookupRef.current = albumLookup
+  }, [albumLookup])
 
   useEffect(() => {
     bothFailedRef.current = bothFailed
@@ -363,6 +390,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
         switchAnimTimerRef.current = null
       }
       setIncomingAnimating(false)
+      setPanelAnimating(false)
       setSwitchDirection(null)
       setOutgoingSlide(null)
       setEdgeNavActive(false)
@@ -374,7 +402,8 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
         return
       }
 
-      setFirstRect((prev) => remeasureOriginCard(item.id, prev))
+      const closeAnchorId = albumLookupRef.current.get(item.id)?.cover.id ?? item.id
+      setFirstRect((prev) => remeasureOriginCard(closeAnchorId, prev))
       setPhase('exiting')
       exitTimerRef.current = setTimeout(() => {
         exitTimerRef.current = null
@@ -434,8 +463,9 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
       document.body.style.overflow = prevOverflow
+      const restoreId = albumLookupRef.current.get(latestItemIdRef.current)?.cover.id ?? latestItemIdRef.current
       const currentCard = document.querySelector<HTMLElement>(
-        `[data-gallery-id="${CSS.escape(latestItemIdRef.current)}"]`,
+        `[data-gallery-id="${CSS.escape(restoreId)}"]`,
       )
       if (currentCard?.isConnected) {
         currentCard.focus({ preventScroll: true })
@@ -535,10 +565,13 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     const maxH = Math.min(viewport.height * 0.94, 1080)
     const panelW = compact ? Math.min(maxW, 420) : PANEL_WIDTH
     const compactPanelH = Math.min(viewport.height * 0.4, 340)
+    const filmstripH = hasFilmstrip ? FILMSTRIP_HEIGHT : 0
 
     const aspect = imgDims.w / imgDims.h
     const imgAreaW = compact ? panelW : maxW - panelW
-    const imgAreaH = compact ? Math.max(maxH - compactPanelH, 120) : maxH
+    const imgAreaH = compact
+      ? Math.max(maxH - compactPanelH - filmstripH, 120)
+      : Math.max(maxH - filmstripH, 180)
 
     let imgW: number
     let imgH: number
@@ -553,13 +586,15 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     if (compact) {
       imgW = Math.max(Math.min(imgW, panelW), Math.min(240, panelW))
       imgH = Math.max(Math.min(imgH, imgAreaH), Math.min(180, imgAreaH))
-      const clampedPanelH = Math.max(120, Math.min(compactPanelH, maxH - imgH))
+      const stageH = imgH + filmstripH
+      const clampedPanelH = Math.max(120, Math.min(compactPanelH, maxH - stageH))
       return {
         totalW: panelW,
-        totalH: imgH + clampedPanelH,
+        totalH: stageH + clampedPanelH,
         imgW,
         imgH,
-        stageH: imgH,
+        stageH,
+        filmstripH,
         panelW,
         panelH: clampedPanelH,
         compact,
@@ -569,7 +604,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     imgW = Math.max(imgW, 300)
     imgH = Math.max(imgH, 200)
     const minPanelH = Math.min(maxH, hasLineage ? 440 : 320)
-    const stageH = Math.max(imgH, minPanelH)
+    const stageH = Math.max(imgH + filmstripH, minPanelH)
 
     return {
       totalW: imgW + panelW,
@@ -577,11 +612,12 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
       imgW,
       imgH,
       stageH,
+      filmstripH,
       panelW,
       panelH: stageH,
       compact,
     }
-  }, [imgDims, viewport, hasLineage])
+  }, [imgDims, viewport, hasLineage, hasFilmstrip])
 
   const dims = getLightboxDims()
 
@@ -590,14 +626,14 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     const shellLeft = (viewport.width - dims.totalW) / 2
     const shellTop = (viewport.height - dims.totalH) / 2
     const imageOffsetX = dims.compact ? (dims.totalW - dims.imgW) / 2 : 0
-    const imageOffsetY = dims.compact ? 0 : (dims.totalH - dims.imgH) / 2
+    const imageOffsetY = dims.compact ? 0 : (dims.totalH - dims.filmstripH - dims.imgH) / 2
     return {
       left: shellLeft + imageOffsetX,
       top: shellTop + imageOffsetY,
       width: dims.imgW,
       height: dims.imgH,
     }
-  }, [viewport, dims.totalW, dims.totalH, dims.imgW, dims.imgH, dims.compact])
+  }, [viewport, dims.totalW, dims.totalH, dims.imgW, dims.imgH, dims.filmstripH, dims.compact])
 
   const invert = useMemo(
     () => invertFromFirstToLast(firstRect, lastRect),
@@ -648,7 +684,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
       : ''
 
   const panelSlideClass =
-    !prefersReducedMotion && incomingAnimating && switchDirection
+    !prefersReducedMotion && panelAnimating && switchDirection
       ? switchDirection === 'next'
         ? 'lightbox-panel-next'
         : 'lightbox-panel-prev'
@@ -748,7 +784,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
         }}
       >
         <div
-          className="relative flex items-center justify-center pointer-events-auto touch-pan-y"
+          className="relative flex flex-col items-center justify-center pointer-events-auto touch-pan-y"
           style={{
             width: dims.imgW,
             height: dims.stageH,
@@ -785,6 +821,10 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
             touchStartRef.current = null
           }}
         >
+          <div
+            className="relative flex min-h-0 w-full flex-1 items-center justify-center"
+            style={{ overflow: phase === 'open' && clipShell ? 'hidden' : 'visible' }}
+          >
           {outgoingSlide && !prefersReducedMotion && (
             <div
               key={`out-${outgoingSlide.key}`}
@@ -877,6 +917,23 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
               )}
             </div>
           )}
+          </div>
+          {albumMembers && (
+            <div
+              className="w-full shrink-0"
+              style={{
+                opacity: chromeOpen ? 1 : 0,
+                transition: prefersReducedMotion ? 'none' : 'opacity 200ms ease-out',
+              }}
+            >
+              <AlbumFilmstrip
+                items={albumMembers}
+                activeItemId={item.id}
+                prefersReducedMotion={prefersReducedMotion}
+                onSelect={(target, direction) => switchToItem(target, direction)}
+              />
+            </div>
+          )}
         </div>
 
         <div
@@ -899,7 +956,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
           }}
         >
           <div
-            key={`panel-${slideEpoch}`}
+            key={`panel-${panelEpoch}`}
             data-lightbox-scroll={panelScrollUnified ? '' : undefined}
             className={`flex-1 flex flex-col min-h-0 ${panelScrollUnified ? 'overflow-y-auto' : 'overflow-hidden'} ${panelSlideClass}`}
           >
