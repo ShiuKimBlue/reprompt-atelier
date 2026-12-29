@@ -14,7 +14,9 @@ export function getArtworkLineage(item: PromptItem, allItems: PromptItem[]): Art
   const source = item.sourceId
     ? allItems.find((entry) => entry.id === item.sourceId)
     : undefined
-  const derivatives = allItems.filter((entry) => entry.sourceId === item.id)
+  const derivatives = allItems
+    .filter((entry) => entry.sourceId === item.id)
+    .sort((a, b) => a.id.localeCompare(b.id))
   return { source, derivatives }
 }
 
@@ -51,14 +53,16 @@ export function formatRatioDelta(fromRatio: string, toRatio: string): string {
   return `${from} → ${to}`
 }
 
-export function parseAspectRatioValue(aspectRatio: string): number {
+export function parseAspectRatio(aspectRatio: string): { w: number; h: number } | null {
   const parts = aspectRatio.split(':')
-  if (parts.length === 2) {
-    const w = Number.parseFloat(parts[0])
-    const h = Number.parseFloat(parts[1])
-    if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
-      return w / h
-    }
-  }
-  return 1
+  if (parts.length !== 2) return null
+  const w = Number.parseFloat(parts[0])
+  const h = Number.parseFloat(parts[1])
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null
+  return { w, h }
+}
+
+export function parseAspectRatioValue(aspectRatio: string): number {
+  const parsed = parseAspectRatio(aspectRatio)
+  return parsed ? parsed.w / parsed.h : 1
 }

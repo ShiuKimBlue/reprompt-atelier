@@ -783,7 +783,8 @@ pre > code {
   }
 
   .hero-halo,
-  .hero-reveal-card {
+  .hero-reveal-card,
+  .compare-stage-enter {
     animation: none !important;
   }
 
@@ -803,6 +804,7 @@ pre > code {
     transform: none !important;
   }
 
+  .compare-stage-enter,
   .lightbox-overlay-btn {
     will-change: auto;
   }

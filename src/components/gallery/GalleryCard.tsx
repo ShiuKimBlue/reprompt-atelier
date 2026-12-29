@@ -1,7 +1,7 @@
 import { forwardRef, useState, useCallback, useRef, useEffect } from 'react'
 import { GitBranch, ImageOff } from 'lucide-react'
 import { preloadImageAsset } from '@/lib/galleryImageCache'
-import type { CardLineageBadge } from '@/lib/galleryLineage'
+import { parseAspectRatio, type CardLineageBadge } from '@/lib/galleryLineage'
 import type { PromptItem } from '@/types'
 
 const PREFETCH_HOVER_DELAY_MS = 120
@@ -13,11 +13,8 @@ interface GalleryCardProps {
 }
 
 function toCssAspectRatio(aspectRatio: string): string | undefined {
-  const parts = aspectRatio.split(':')
-  if (parts.length !== 2) return undefined
-  const w = Number.parseFloat(parts[0])
-  const h = Number.parseFloat(parts[1])
-  return Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0 ? `auto ${w} / ${h}` : undefined
+  const parsed = parseAspectRatio(aspectRatio)
+  return parsed ? `auto ${parsed.w} / ${parsed.h}` : undefined
 }
 
 export const GalleryCard = forwardRef<HTMLDivElement, GalleryCardProps>(

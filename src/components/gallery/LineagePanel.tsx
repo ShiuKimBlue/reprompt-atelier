@@ -111,6 +111,7 @@ function LineageRow({
       {onToggleCompare && (
         <button
           type="button"
+          data-lineage-compare={target.id}
           onClick={() => onToggleCompare(target)}
           onPointerEnter={(e) => {
             if (e.pointerType === 'mouse') preloadImageAsset(target.imageUrl)
@@ -187,7 +188,7 @@ export function LineagePanel({
               {derivatives.length}
             </span>
           </div>
-          <div className="max-h-[144px] space-y-1.5 overflow-y-auto pr-0.5">
+          <div className="max-h-[144px] space-y-1.5 overflow-y-auto p-0.5">
             {derivatives.map((child) => (
               <LineageRow
                 key={child.id}

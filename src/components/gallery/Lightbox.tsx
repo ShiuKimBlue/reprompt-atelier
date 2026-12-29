@@ -10,7 +10,7 @@ import {
   markFullImageLoaded,
   preloadImageAsset,
 } from '@/lib/galleryImageCache'
-import { getArtworkLineage } from '@/lib/galleryLineage'
+import { getArtworkLineage, parseAspectRatio } from '@/lib/galleryLineage'
 import { CompareStage } from './CompareStage'
 import { LineagePanel } from './LineagePanel'
 import type { PromptItem } from '@/types'
@@ -87,15 +87,8 @@ function remeasureOriginCard(itemId: string, fallback: RectBox): RectBox {
 
 /** Provisional layout dims from metadata so FLIP can start before natural size loads. */
 function dimsFromAspectRatio(aspectRatio: string): { w: number; h: number } {
-  const parts = aspectRatio.split(':')
-  if (parts.length === 2) {
-    const w = Number.parseFloat(parts[0])
-    const h = Number.parseFloat(parts[1])
-    if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
-      return { w: w * 100, h: h * 100 }
-    }
-  }
-  return { w: 1200, h: 800 }
+  const parsed = parseAspectRatio(aspectRatio)
+  return parsed ? { w: parsed.w * 100, h: parsed.h * 100 } : { w: 1200, h: 800 }
 }
 
 export function Lightbox({ item, items, allItems, originRect, onSelectItem, onClose }: LightboxProps) {
@@ -123,6 +116,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   const [outgoingSlide, setOutgoingSlide] = useState<OutgoingSlide | null>(null)
   const [hasSwitched, setHasSwitched] = useState(false)
   const [comparePartnerId, setComparePartnerId] = useState<string | null>(null)
+  const [exitingFromCompare, setExitingFromCompare] = useState(false)
   const { status: copyStatus, copy, reset: resetCopy } = useCopyToClipboard()
   const {
     status: sourceCopyStatus,
@@ -171,7 +165,9 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   }, [comparePartnerId, lineage, item])
   const isComparing = Boolean(comparePair)
   const isComparingRef = useRef(isComparing)
+  const exitCompareRef = useRef<() => void>(() => {})
   const toggleDefaultCompareRef = useRef<() => void>(() => {})
+  const comparePartnerIdRef = useRef<string | null>(comparePartnerId)
 
   const hasMultiple = Boolean(items && items.length > 1)
   const currentIndex = useMemo(() => {
@@ -267,19 +263,43 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     requestAnimationFrame(() => {
       const active = document.activeElement
       if (!active || active === document.body) {
-        overlayRef.current?.querySelector<HTMLElement>('button[aria-label*="复制"]')?.focus()
+        overlayRef.current?.querySelector<HTMLElement>('button[data-lightbox-primary-copy]')?.focus()
       }
     })
   }, [clearClipTimer, clearThumbFadeTimer, onSelectItem, prefersReducedMotion, resetCopy, resetSourceCopy])
 
+  const exitCompare = useCallback(() => {
+    const partnerId = comparePartnerIdRef.current
+    const active = document.activeElement as HTMLElement | null
+    const focusInsideStage = Boolean(
+      active && (active === document.body || active.closest('[data-compare-stage]')),
+    )
+    setComparePartnerId(null)
+    if (focusInsideStage) {
+      requestAnimationFrame(() => {
+        if (!mountedRef.current || closingRef.current) return
+        const targetBtn = partnerId
+          ? overlayRef.current?.querySelector<HTMLElement>(
+              `button[data-lineage-compare="${CSS.escape(partnerId)}"]`,
+            )
+          : null
+        ;(targetBtn ?? overlayRef.current?.querySelector<HTMLElement>('button[data-lightbox-primary-copy]'))?.focus()
+      })
+    }
+  }, [])
+
   const handleToggleCompare = useCallback((target: PromptItem) => {
     if (closingRef.current) return
+    if (comparePartnerIdRef.current === target.id) {
+      exitCompare()
+      return
+    }
     preloadImageAsset(target.imageUrl)
     setHasSwitched(true)
     clearClipTimer()
     setClipShell(true)
-    setComparePartnerId((prev) => (prev === target.id ? null : target.id))
-  }, [clearClipTimer])
+    setComparePartnerId(target.id)
+  }, [clearClipTimer, exitCompare])
 
   const switchPrevRef = useRef<() => void>(() => {})
   const switchNextRef = useRef<() => void>(() => {})
@@ -291,15 +311,24 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
 
   useEffect(() => {
     isComparingRef.current = isComparing
-  }, [isComparing])
+    comparePartnerIdRef.current = comparePartnerId
+  }, [isComparing, comparePartnerId])
+
+  useEffect(() => {
+    exitCompareRef.current = exitCompare
+  }, [exitCompare])
 
   useEffect(() => {
     toggleDefaultCompareRef.current = () => {
+      if (isComparingRef.current) {
+        exitCompare()
+        return
+      }
       const defaultPartner = lineage.source ?? lineage.derivatives[0]
       if (!defaultPartner) return
       handleToggleCompare(defaultPartner)
     }
-  }, [lineage, handleToggleCompare])
+  }, [lineage, handleToggleCompare, exitCompare])
 
   const clearExitTimer = useCallback(() => {
     if (exitTimerRef.current) {
@@ -423,7 +452,6 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
       setIncomingAnimating(false)
       setSwitchDirection(null)
       setOutgoingSlide(null)
-      setComparePartnerId(null)
       setEdgeNavActive(false)
       setHoveredControl(null)
       setClipShell(false)
@@ -433,6 +461,17 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
         return
       }
 
+      if (isComparingRef.current) {
+        setExitingFromCompare(true)
+        setPhase('exiting')
+        exitTimerRef.current = setTimeout(() => {
+          exitTimerRef.current = null
+          onClose()
+        }, CLOSE_UNMOUNT_MS)
+        return
+      }
+
+      setComparePartnerId(null)
       setFirstRect((prev) => remeasureOriginCard(item.id, prev))
       setPhase('exiting')
       exitTimerRef.current = setTimeout(() => {
@@ -452,7 +491,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
       if (e.key === 'Escape') {
         if (isComparingRef.current) {
           e.preventDefault()
-          setComparePartnerId(null)
+          exitCompareRef.current()
           return
         }
         handleCloseRef.current()
@@ -467,10 +506,11 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
           target.isContentEditable
         ),
       )
-      if (!inEditable && (e.key === 'c' || e.key === 'C') && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+      if (!inEditable && !e.repeat && (e.key === 'c' || e.key === 'C') && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
         toggleDefaultCompareRef.current()
         return
       }
+      if (isComparingRef.current) return
       if (e.key === 'ArrowLeft' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
         e.preventDefault()
         switchPrevRef.current()
@@ -536,7 +576,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     setRetryToken(retryTokenRef.current)
     if (focusCopy) {
       requestAnimationFrame(() => {
-        overlayRef.current?.querySelector<HTMLElement>('button[aria-label*="复制"]')?.focus()
+        overlayRef.current?.querySelector<HTMLElement>('button[data-lightbox-primary-copy]')?.focus()
       })
     }
   }
@@ -605,32 +645,39 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   }
 
   // Layout dims from aspect / natural size (no fixed crop)
+  const hasLineage = Boolean(lineage.source || lineage.derivatives.length > 0)
   const getLightboxDims = useCallback(() => {
-    const maxW = Math.min(viewport.width * 0.96, 1800)
-    const maxH = Math.min(viewport.height * 0.94, 1080)
     const compact = viewport.width < 768
+    const maxW =
+      !compact && isComparing && viewport.width >= 900
+        ? Math.min(viewport.width - 136, 1800)
+        : Math.min(viewport.width * (compact ? 0.96 : 0.94), 1800)
+    const maxH = Math.min(viewport.height * 0.94, 1080)
     const panelW = compact ? Math.min(maxW, 420) : PANEL_WIDTH
-    const panelH = compact ? Math.min(viewport.height * 0.4, 340) : maxH
+    const compactPanelH = Math.min(viewport.height * 0.4, 340)
 
     if (isComparing) {
       if (compact) {
-        const imgH = Math.max(maxH - panelH, 220)
+        const imgH = Math.max(maxH - compactPanelH, 120)
+        const clampedPanelH = Math.max(120, Math.min(compactPanelH, maxH - imgH))
         return {
           totalW: panelW,
-          totalH: imgH + panelH,
+          totalH: imgH + clampedPanelH,
           imgW: panelW,
           imgH,
+          stageH: imgH,
           panelW,
-          panelH,
+          panelH: clampedPanelH,
           compact,
         }
       }
-      const imgW = Math.max(maxW - panelW, 400)
+      const imgW = Math.max(maxW - panelW, 320)
       return {
         totalW: imgW + panelW,
         totalH: maxH,
         imgW,
         imgH: maxH,
+        stageH: maxH,
         panelW,
         panelH: maxH,
         compact,
@@ -639,7 +686,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
 
     const aspect = imgDims.w / imgDims.h
     const imgAreaW = compact ? panelW : maxW - panelW
-    const imgAreaH = compact ? maxH - panelH : maxH
+    const imgAreaH = compact ? Math.max(maxH - compactPanelH, 120) : maxH
 
     let imgW: number
     let imgH: number
@@ -652,32 +699,37 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     }
 
     if (compact) {
-      imgW = Math.max(Math.min(imgW, panelW), 240)
-      imgH = Math.max(Math.min(imgH, imgAreaH), 180)
+      imgW = Math.max(Math.min(imgW, panelW), Math.min(240, panelW))
+      imgH = Math.max(Math.min(imgH, imgAreaH), Math.min(180, imgAreaH))
+      const clampedPanelH = Math.max(120, Math.min(compactPanelH, maxH - imgH))
       return {
         totalW: panelW,
-        totalH: imgH + panelH,
+        totalH: imgH + clampedPanelH,
         imgW,
         imgH,
+        stageH: imgH,
         panelW,
-        panelH,
+        panelH: clampedPanelH,
         compact,
       }
     }
 
     imgW = Math.max(imgW, 300)
     imgH = Math.max(imgH, 200)
+    const minPanelH = Math.min(maxH, hasLineage ? 440 : 320)
+    const stageH = Math.max(imgH, minPanelH)
 
     return {
       totalW: imgW + panelW,
-      totalH: imgH,
+      totalH: stageH,
       imgW,
       imgH,
+      stageH,
       panelW,
-      panelH: imgH,
+      panelH: stageH,
       compact,
     }
-  }, [imgDims, viewport, isComparing])
+  }, [imgDims, viewport, isComparing, hasLineage])
 
   const dims = getLightboxDims()
 
@@ -686,9 +738,10 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     const shellLeft = (viewport.width - dims.totalW) / 2
     const shellTop = (viewport.height - dims.totalH) / 2
     const imageOffsetX = dims.compact ? (dims.totalW - dims.imgW) / 2 : 0
+    const imageOffsetY = dims.compact ? 0 : (dims.totalH - dims.imgH) / 2
     return {
       left: shellLeft + imageOffsetX,
-      top: shellTop,
+      top: shellTop + imageOffsetY,
       width: dims.imgW,
       height: dims.imgH,
     }
@@ -726,7 +779,8 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
 
   const chromeOpen = phase === 'open'
   const overlayOpen = phase === 'open'
-  const showSequenceNav = Boolean(hasMultiple && onSelectItem && !isComparing)
+  const showSequenceNav = Boolean(hasMultiple && currentIndex >= 0 && onSelectItem && !isComparing)
+  const panelScrollUnified = dims.compact || dims.panelH < 560
   const navArrowsVisible = showSequenceNav && chromeOpen && (edgeNavActive || hoveredControl !== null)
 
   const containerMorphTransition =
@@ -838,14 +892,18 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
           height: dims.totalH,
           borderRadius: 0,
           overflow: clipShell ? 'hidden' : 'visible',
-          transition: containerMorphTransition,
+          opacity: exitingFromCompare ? 0 : 1,
+          transform: exitingFromCompare ? 'scale(0.96)' : undefined,
+          transition: exitingFromCompare
+            ? `opacity ${CLOSE_MS}ms ease-in, transform ${CLOSE_MS}ms ease-in`
+            : containerMorphTransition,
         }}
       >
         <div
           className="relative flex items-center justify-center pointer-events-auto touch-pan-y"
           style={{
             width: dims.imgW,
-            height: dims.imgH,
+            height: dims.stageH,
             overflow: phase === 'open' && clipShell ? 'hidden' : 'visible',
             background: phase === 'open' ? 'rgba(0,0,0,0.25)' : 'transparent',
             transition: prefersReducedMotion
@@ -885,17 +943,17 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
               derivativeItem={comparePair.derivative}
               activeItemId={item.id}
               stageW={dims.imgW}
-              stageH={dims.imgH}
+              stageH={dims.stageH}
               compact={dims.compact}
               prefersReducedMotion={prefersReducedMotion}
               onSelectFrame={(target, direction) => {
                 if (target.id === item.id) {
-                  setComparePartnerId(null)
+                  exitCompare()
                   return
                 }
                 switchToItem(target, direction, { skipSlide: true })
               }}
-              onExitCompare={() => setComparePartnerId(null)}
+              onExitCompare={exitCompare}
             />
           ) : (
             <>
@@ -932,7 +990,8 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
           ) : (
             <div
               key={`in-${slideEpoch}`}
-              className={`relative z-20 h-full w-full ${incomingSlideClass}`}
+              className={`relative z-20 shrink-0 ${incomingSlideClass}`}
+              style={{ width: dims.imgW, height: dims.imgH }}
             >
               <div
                 className="relative h-full w-full"
@@ -1015,8 +1074,8 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
         >
           <div
             key={`panel-${slideEpoch}`}
-            data-lightbox-scroll={dims.compact ? '' : undefined}
-            className={`flex-1 flex flex-col min-h-0 ${dims.compact ? 'overflow-y-auto' : 'overflow-hidden'} ${panelSlideClass}`}
+            data-lightbox-scroll={panelScrollUnified ? '' : undefined}
+            className={`flex-1 flex flex-col min-h-0 ${panelScrollUnified ? 'overflow-y-auto' : 'overflow-hidden'} ${panelSlideClass}`}
           >
             <div className="shrink-0 border-b border-[var(--border-color)] px-5 pt-4 pb-3 sm:px-6 sm:pt-5">
               <h2 className="text-base font-semibold leading-snug text-[var(--text-primary)] sm:text-lg">
@@ -1043,7 +1102,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
               </div>
             )}
 
-            <div className={`flex flex-col px-5 py-3.5 sm:px-6 sm:py-4 ${dims.compact ? 'shrink-0' : 'flex-1 min-h-0'}`}>
+            <div className={`flex flex-col px-5 py-3.5 sm:px-6 sm:py-4 ${panelScrollUnified ? 'shrink-0' : 'flex-1 min-h-0'}`}>
               <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                   提示词
@@ -1059,16 +1118,16 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
                 tabIndex={0}
                 aria-label="提示词全文，可滚动阅读并手动选择复制"
                 className={`rounded-lg p-3.5 sm:p-4 text-sm leading-relaxed text-[var(--text-secondary)] whitespace-pre-wrap break-words outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)] ${
-                  dims.compact ? '' : 'min-h-0 max-h-full overflow-y-auto'
+                  panelScrollUnified ? '' : 'min-h-0 max-h-full overflow-y-auto'
                 }`}
                 style={{ background: 'var(--bg-input)' }}
               >
                 {item.prompt}
               </div>
               {lineage.source && (
-                <div className="mt-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-[var(--border-color)] px-3 py-2">
-                  <span className="text-[11px] leading-snug text-[var(--text-muted)]">
-                    从头复现？先用参考底图咒语生成原图
+                <div className="mt-2.5 flex shrink-0 items-center justify-between gap-2 rounded-lg border border-dashed border-[var(--border-color)] px-3 py-2">
+                  <span className="min-w-0 truncate text-[11px] leading-snug text-[var(--text-muted)]">
+                    从头复现？先生成参考底图
                   </span>
                   <button
                     type="button"
@@ -1084,7 +1143,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
                           ? '底图提示词复制失败'
                           : '复制参考底图完整提示词'
                     }
-                    className="interactive-pill inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60"
+                    className="interactive-pill inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-[11px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60"
                     style={{
                       background: sourceCopied
                         ? 'var(--accent-light)'
@@ -1123,9 +1182,10 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
             </div>
           </div>
 
-          <div className="border-t border-[var(--border-color)] px-5 py-3 sm:px-6">
+          <div className="shrink-0 border-t border-[var(--border-color)] px-5 py-3 sm:px-6">
             <button
               type="button"
+              data-lightbox-primary-copy
               onClick={handleCopy}
               aria-label={copied ? '提示词已复制' : copyFailed ? '复制提示词失败' : '复制提示词'}
               className="interactive-wide-cta flex h-9 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-card)]"
