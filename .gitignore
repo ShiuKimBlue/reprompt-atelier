@@ -35,6 +35,10 @@ scripts/
 # 画廊源素材（不进公开仓库）
 gpt-image-2-images/
 gpt-image-2-prompts/
+gpt-image-2.5-sunburst-images/
+gpt-image-2.5-sunburst-prompts/
+gpt-image-2.6-images/
+gpt-image-2.6-prompts/
 nano-banana-pro-images/
 nano-banana-pro-prompts/
 seedream-4.5-images/
