@@ -74,6 +74,10 @@ export function GalleryView() {
     height: 0,
     animated: false,
   })
+  const [pillOverflow, setPillOverflow] = useState<{ left: boolean; right: boolean }>({
+    left: false,
+    right: false,
+  })
   const contentRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const pillScrollRef = useRef<HTMLDivElement>(null)
@@ -121,6 +125,19 @@ export function GalleryView() {
     })
   }, [activePillKey])
 
+  const syncPillOverflow = useCallback(() => {
+    const wrapper = pillScrollRef.current
+    if (!wrapper) return
+    const maxScroll = wrapper.scrollWidth - wrapper.clientWidth
+    const nextLeft = maxScroll > 1 && wrapper.scrollLeft > 2
+    const nextRight = maxScroll > 1 && wrapper.scrollLeft < maxScroll - 2
+    setPillOverflow((prev) =>
+      prev.left === nextLeft && prev.right === nextRight
+        ? prev
+        : { left: nextLeft, right: nextRight },
+    )
+  }, [])
+
   const centerActivePill = useCallback((animated: boolean) => {
     const wrapper = pillScrollRef.current
     const btn = pillButtonRefs.current[activePillKey]
@@ -157,11 +174,12 @@ export function GalleryView() {
     const observer = new ResizeObserver(() => {
       syncPillIndicator(false)
       centerActivePill(false)
+      syncPillOverflow()
     })
     if (inner) observer.observe(inner)
     if (wrapper) observer.observe(wrapper)
     return () => observer.disconnect()
-  }, [syncPillIndicator, centerActivePill])
+  }, [syncPillIndicator, centerActivePill, syncPillOverflow])
 
   useEffect(() => {
     const container = scrollContainerRef.current
@@ -224,6 +242,11 @@ export function GalleryView() {
     setLightbox(null)
   }, [])
 
+  const pillMaskImage =
+    pillOverflow.left || pillOverflow.right
+      ? `linear-gradient(to right, ${pillOverflow.left ? 'transparent 0, #000 14px' : '#000 0'}, ${pillOverflow.right ? '#000 calc(100% - 14px), transparent 100%' : '#000 100%'})`
+      : undefined
+
   return (
     <div className="relative h-full overflow-clip">
       <div ref={scrollContainerRef} className="h-full overflow-y-auto overflow-x-hidden scrollbar-gutter-stable">
@@ -240,7 +263,16 @@ export function GalleryView() {
               </div>
               <h1 className="shrink-0 text-sm font-semibold text-[var(--text-primary)] sm:text-xl">咒术画廊</h1>
               {/* Model filter pills */}
-              <div ref={pillScrollRef} className="no-scrollbar min-w-0 flex-1 overflow-x-auto sm:ml-2">
+              <div
+                ref={pillScrollRef}
+                onScroll={syncPillOverflow}
+                className="no-scrollbar min-w-0 flex-1 overflow-x-auto py-1 -my-1 sm:ml-2"
+                style={
+                  pillMaskImage
+                    ? { maskImage: pillMaskImage, WebkitMaskImage: pillMaskImage }
+                    : undefined
+                }
+              >
                 <div ref={pillInnerRef} className="relative flex w-max items-center gap-1.5 sm:gap-2">
                   {pillIndicator.ready && (
                     <span
