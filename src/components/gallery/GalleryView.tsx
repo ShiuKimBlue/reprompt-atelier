@@ -45,6 +45,14 @@ interface PillIndicatorBox {
 
 const ALL_MODELS_KEY = '__all__'
 
+/** Compute target scrollLeft to center a pill in an overflowing strip, keeping neighbors peekable. */
+function getCenteredPillScrollLeft(wrapper: HTMLElement, btn: HTMLElement): number | null {
+  const maxScroll = wrapper.scrollWidth - wrapper.clientWidth
+  if (maxScroll <= 1) return null
+  const idealLeft = btn.offsetLeft - (wrapper.clientWidth - btn.offsetWidth) / 2
+  return Math.max(0, Math.min(maxScroll, Math.round(idealLeft)))
+}
+
 export function GalleryView() {
   const [lightbox, setLightbox] = useState<LightboxState | null>(null)
   const {
@@ -113,6 +121,20 @@ export function GalleryView() {
     })
   }, [activePillKey])
 
+  const centerActivePill = useCallback((animated: boolean) => {
+    const wrapper = pillScrollRef.current
+    const btn = pillButtonRefs.current[activePillKey]
+    if (!wrapper || !btn) return
+    const targetLeft = getCenteredPillScrollLeft(wrapper, btn)
+    if (targetLeft === null) return
+    if (Math.abs(wrapper.scrollLeft - targetLeft) <= 1) return
+    // Scroll only the horizontal pill strip so it never fights vertical page scrolling.
+    wrapper.scrollTo({
+      left: targetLeft,
+      behavior: animated && !prefersReducedMotion ? 'smooth' : 'auto',
+    })
+  }, [activePillKey, prefersReducedMotion])
+
   useLayoutEffect(() => {
     const hasMeasured = hasMeasuredPillRef.current
     const pillChanged = prevPillKeyRef.current !== null && prevPillKeyRef.current !== activePillKey
@@ -121,29 +143,25 @@ export function GalleryView() {
     prevPillKeyRef.current = activePillKey
     syncPillIndicator(animated)
 
-    // Scroll only the horizontal pill strip so it never fights vertical page scrolling.
-    const wrapper = pillScrollRef.current
-    const btn = pillButtonRefs.current[activePillKey]
-    if (pillChanged && wrapper && btn) {
-      const btnLeft = btn.offsetLeft
-      const btnRight = btnLeft + btn.offsetWidth
-      const viewLeft = wrapper.scrollLeft
-      const viewRight = viewLeft + wrapper.clientWidth
-      if (btnLeft < viewLeft) {
-        wrapper.scrollTo({ left: btnLeft, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
-      } else if (btnRight > viewRight) {
-        wrapper.scrollTo({ left: btnRight - wrapper.clientWidth, behavior: prefersReducedMotion ? 'auto' : 'smooth' })
-      }
+    if (pillChanged) {
+      centerActivePill(true)
+    } else if (!hasMeasured) {
+      centerActivePill(false)
     }
-  }, [activePillKey, models.length, prefersReducedMotion, syncPillIndicator])
+  }, [activePillKey, models.length, prefersReducedMotion, syncPillIndicator, centerActivePill])
 
   useEffect(() => {
-    const el = pillInnerRef.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => syncPillIndicator(false))
-    observer.observe(el)
+    const inner = pillInnerRef.current
+    const wrapper = pillScrollRef.current
+    if ((!inner && !wrapper) || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      syncPillIndicator(false)
+      centerActivePill(false)
+    })
+    if (inner) observer.observe(inner)
+    if (wrapper) observer.observe(wrapper)
     return () => observer.disconnect()
-  }, [syncPillIndicator])
+  }, [syncPillIndicator, centerActivePill])
 
   useEffect(() => {
     const container = scrollContainerRef.current
@@ -171,13 +189,15 @@ export function GalleryView() {
     }
 
     if (!wasFirstSync && modelChanged && contentRef.current) {
-      const distanceFromContentTop = Math.abs(
-        contentRef.current.getBoundingClientRect().top - container.getBoundingClientRect().top,
-      )
-      if (distanceFromContentTop > 4) {
-        scrollElementIntoView(contentRef.current, { behavior: 'smooth', block: 'start' })
-      }
-      return
+      const frameId = requestAnimationFrame(() => {
+        if (!contentRef.current) return
+        const targetTop = contentRef.current.offsetTop
+        if (Math.abs(container.scrollTop - targetTop) > 4) {
+          // Use container.scrollTo instead of scrollIntoView so it doesn't collide with pill wrapper scrollTo.
+          scrollToPosition(container, { top: targetTop, behavior: 'smooth' })
+        }
+      })
+      return () => cancelAnimationFrame(frameId)
     }
 
     const frameId = requestAnimationFrame(() => {
