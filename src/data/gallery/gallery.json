@@ -496,6 +496,18 @@
     "thumbnailUrl": "/images/gallery-thumbs/Shin Chan Outline Universe.webp"
   },
   {
+    "id": "snow-white-graffiti-selfie",
+    "title": "白雪公主手绘涂鸦自拍",
+    "prompt": "一位日本女性，在自己的房间里站着自拍，俏皮自信的微笑，优雅姿势，浅景深，像手机拍摄的 casual 自拍照片。\n\n照片上方叠加明显的粗马克笔和海报颜料手绘涂鸦，形成后期画上去的 cosplay 服装。服装必须像贴纸或涂鸦一样覆盖在照片之上，而不是现实中穿着的衣服。皮肤上不要有任何涂鸦，保持真实皮肤质感、自然身体、真实房间背景。强烈的 overlay 效果，照片和涂鸦层清晰分离，SNS 编辑风，Y2K 网络文化风格，业余手机快照，不完美构图，轻微运动模糊，真实生活感。\n\n主题：白雪公主手绘涂鸦 cosplay。",
+    "model": "GPT Image 2",
+    "resolution": "2K",
+    "format": "webp",
+    "aspectRatio": "9:16",
+    "imageUrl": "/images/gallery/Snow White graffiti selfie.webp",
+    "thumbnailUrl": "/images/gallery-thumbs/Snow White graffiti selfie.webp",
+    "collectionId": "graffiti-selfie"
+  },
+  {
     "id": "steampunk-giant-mechanical-hello-kitty-airship",
     "title": "蒸汽朋克巨型HelloKitty飞行器来噜！",
     "prompt": "# Moebius风格 x 白金大体机械HelloKitty\n\n## 1. 核心设定\n- **艺术风格**: 整体采用Moebius风格插画，部分主体采用极繁主义\n- **画幅比例**: 16:9 宽银幕构图\n- **视角**: 从地面仰视，望向广阔通透的天空\n- **融合概念**: 蒸汽朋克动力系统 + 50周年HelloKitty白金大体外观\n\n## 2. 主体描述\n- **对象**: 蒸汽动力机械 HelloKitty 白金大体\n- **位置**: 画面左上方，向右侧飞行\n- **外观特征**:\n  - **配色与质感**: 珠光白珐琅外壳，搭配电镀铂金与金色金属部件，散发奢华光泽\n  - **机械解构**: 身体呈现半解剖结构，一侧为经典的可爱轮廓，另一侧暴露出精密的镀金发条、齿轮与活塞结构，致敬白金大体的解构设计（用极繁主义表现）\n  - **细节**: 复杂的黄铜齿轮被闪亮的铂金涂层覆盖，关节处有柔和的呼吸灯光效\n- **标志性元素**: \n  - 金属质感蝴蝶结，呈镜面光泽，镶嵌发光宝石\n  - 深色电子屏幕眼睛，隐约显示变化的图案，带有科技感\n\n## 3. 环境与背景\n- **构图布局**: 画面右侧四分之三为开阔空间\n- **天空色调**: Moebius色调，柔和粉彩渐变（淡薄荷绿 → 灰粉 → 薰衣草紫 → 暖赭）\n- **点缀元素**: 几缕薄云，一两颗小小的齿轮星球\n- **空间感**: 大量负空间，通透静谧\n\n## 4. 技法与氛围\n- **渲染技法**: 柔和喷笔阴影，无硬黑轮廓，强调金属的高光与反光质感\n- **氛围关键词**: 安静、奢华、有呼吸感、沉思",
@@ -549,6 +561,39 @@
     "aspectRatio": "3:4",
     "imageUrl": "/images/gallery/Young adult woman lying on a soft rug.png",
     "thumbnailUrl": "/images/gallery-thumbs/Young adult woman lying on a soft rug.webp"
+  },
+  {
+    "id": "goth-witch",
+    "title": "哥特白发魔女",
+    "prompt": "# Subject — Character\n\nA clearly adult young woman with an ethereal gothic appearance, depicted in a sophisticated contemporary Japanese anime illustration style.\n\n- Short, messy platinum-white hair with layered, wispy strands and uneven bangs.\n- Large expressive olive-green eyes with intricate irises, subtle highlights and long delicate eyelashes.\n- Pale porcelain skin with soft pink blush across the cheeks.\n- Small delicate facial features, slightly parted lips and a calm, aloof expression.\n- A few tiny red decorative markings beneath one eye.\n- Long, thin red dangling earrings.\n- Small decorative ear piercings.\n\n# Pose & Composition\n\n- Vertical portrait composition, approximately 2:3 aspect ratio.\n- Three-quarter rear view, with the character looking back over her shoulder toward the viewer.\n- Upper body slightly twisted, creating an elegant S-shaped silhouette.\n- Seated sideways in a relaxed but slightly provocative pose.\n- One arm resting naturally near her lap.\n- Face turned toward the camera, maintaining direct eye contact.\n- Character occupies most of the frame.\n- Medium-close framing, showing the upper body and part of the seated pose.\n\n# Clothing & Accessories\n\n- Elaborate black gothic lingerie-inspired fashion.\n- Intricate black lace trim and delicate floral lace patterns.\n- Black satin fabric with subtle reflective highlights.\n- Corset-inspired crisscross lace-up details across the torso.\n- Thin black straps and asymmetric garment construction.\n- Decorative dangling fabric ribbons.\n- Elegant gothic punk fashion aesthetic.\n- Small dark ornamental accessories.\n\n# Tattoos & Decorative Details\n\n- Minimalist olive-green occult-inspired symbols tattooed on the upper arm.\n- Small abstract handwritten markings and geometric symbols.\n- Fine decorative body art.\n\n# Environment & Background\n\n- Minimalist, aged grayish-olive interior background.\n- Subtle distressed wall texture with uneven pigment distribution.\n- Strange supernatural green smoke formations floating around the character.\n- One prominent grotesque floating smoke creature resembling a skull or demonic face, with glowing reddish eyes and an exaggerated sinister grin.\n- Smaller curling tendrils of green vapor emerging from the bottom and sides of the composition.\n- An antique dark ornamental metal candlestick or decorative stand positioned along the left edge.\n- Mysterious occult atmosphere.\n\n# Art Style\n\n- Contemporary Japanese anime character illustration.\n- Dark gothic anime aesthetic.\n- Refined manga-inspired character design.\n- Semi-clean hand-drawn linework with subtle sketchy imperfections.\n- Delicate dark outlines, varying line weight.\n- Soft cel shading combined with painterly gradients.\n- Detailed facial rendering and expressive anime eyes.\n- Organic hand-painted details.\n- Sophisticated character illustration rather than a simplified cartoon.\n- Subtle grunge and vintage illustration influences.\n\n# Color Palette\n\n- Platinum white hair.\n- Muted olive-green eyes.\n- Pale warm ivory skin.\n- Deep black clothing.\n- Dusty gray-brown background.\n- Acidic moss-green supernatural smoke.\n- Small crimson-red accents in earrings and facial markings.\n\n# Lighting & Texture\n\n- Soft, diffused ambient lighting.\n- Gentle shadows and subtle skin highlights.\n- Muted contrast with rich black fabric details.\n- Fine paper grain and subtle analog noise.\n- Slightly faded vintage print appearance.\n- Matte surface texture.\n- Delicate color bleeding and imperfect pigment edges.\n\n# Mood & Atmosphere\n\nDark romanticism, gothic elegance, mysterious occult fantasy, rebellious individuality, quiet confidence, melancholic beauty, subtle grotesque surrealism.\n\n# Rendering Quality\n\nHighly detailed anime illustration, carefully rendered facial features, intricate hair strands, elaborate lace textures, sophisticated color harmony, cohesive character design, polished editorial-quality artwork.",
+    "model": "GPT Image 2.5 Sunburst",
+    "resolution": "2K",
+    "format": "webp",
+    "aspectRatio": "2:3",
+    "imageUrl": "/images/gallery/goth witch.webp",
+    "thumbnailUrl": "/images/gallery-thumbs/goth witch.webp"
+  },
+  {
+    "id": "gengar-from-pok-mon",
+    "title": "工业工坊里的耿鬼",
+    "prompt": "## Subject\nA highly detailed stylized fantasy creature concept art illustration, featuring an enormous mischievous ghost monster, Gengar from Pokémon, with an exaggerated spiky silhouette, oversized glowing crimson-pink eyes, and an extremely wide sinister grin filled with irregular sharp teeth.\n\n## Art Direction\n- Contemporary Western fantasy concept art\n- Painterly digital illustration\n- Stylized realism\n- Expressive creature design\n- Exaggerated cartoon proportions combined with sophisticated environmental rendering\n- Whimsical dark fantasy atmosphere\n\n## Painting Technique\n- Rough painterly brushwork\n- Visible textured brush strokes\n- Imperfect hand-painted edges\n- Layered gouache-like textures\n- Subtle canvas grain\n- Analog film noise\n- Atmospheric depth\n- Organic, irregular surface details\n\n## Lighting & Color Palette\n- Cinematic moody lighting\n- Deep teal and midnight blue shadows\n- Cool cyan ambient illumination\n- Vivid magenta and fluorescent coral-pink highlights\n- Subtle violet atmospheric glow\n- Strong complementary color contrast\n- Soft reflected light\n- Selective emissive lighting\n\n## Environment\n- Mysterious retro-futuristic industrial workshop\n- Cluttered mechanical workbench\n- Vintage electronic equipment\n- Tangled wires and cables\n- Glowing indicator lights\n- Small industrial control devices\n- Atmospheric smoke and subtle volumetric lighting\n- Rich environmental storytelling\n\n## Composition\n- Dramatic low-angle perspective\n- Oversized foreground subject\n- Close-up framing\n- Asymmetrical composition\n- Organic silhouettes\n- Carefully layered foreground and background elements\n- Strong visual hierarchy\n\n## Rendering\n- Sophisticated concept art rendering\n- Painterly material definition\n- Controlled roughness\n- Nuanced color transitions\n- Cinematic atmosphere\n- Highly developed visual storytelling\n- Expressive shapes\n- Rich textural details\n\n## Aspect Ratio\n- Portrait orientation\n- 2:3",
+    "model": "GPT Image 2.6",
+    "resolution": "2K",
+    "format": "png",
+    "aspectRatio": "2:3",
+    "imageUrl": "/images/gallery/Gengar from Pokémon.png",
+    "thumbnailUrl": "/images/gallery-thumbs/Gengar from Pokémon.webp"
+  },
+  {
+    "id": "frogcatgirl",
+    "title": "蛙蛙与三猫少女",
+    "prompt": "A whimsical contemporary children's book illustration, a charming young girl with an oversized round head, enormous perfectly round eyes with solid black pupils, tiny nose and a minimal curved mouth, messy black hair tied into a high bun, a tiny quirky yellow frog sitting on top of her head.\n\nShe is tightly hugging three adorable cats with exaggerated oversized circular eyes, including a navy blue cat, a coral orange cat and a fluffy charcoal-purple cat. The cats have simplified facial features, tiny noses and subtle melancholic expressions.\n\n**Art style:** expressive hand-painted picture book illustration, vintage animation concept art, digital gouache painting, mixed media illustration, rough colored pencil outlines, dry brush strokes, soft pastel shading, visible charcoal sketch marks, imperfect hand-drawn contours, subtle paper grain and pigment texture.\n\n**Color palette:** vivid cobalt blue background, warm coral pink skin tones, mustard yellow clothing, deep navy and charcoal black hair, lavender and burnt orange accents, bold complementary color contrast.\n\n**Composition:** vertical portrait, tightly framed close-up, centered character, overlapping cats in the foreground, playful layered composition, intimate character portrait.\n\n**Rendering:** tactile painterly surface, loose expressive brushwork, flat yet organically blended color areas, soft uneven edges, charming imperfections, sophisticated color design, emotionally expressive character illustration, visually rich but not overly detailed.",
+    "model": "GPT Image 2.6",
+    "resolution": "2K",
+    "format": "png",
+    "aspectRatio": "9:10",
+    "imageUrl": "/images/gallery/frogcatgirl.png",
+    "thumbnailUrl": "/images/gallery-thumbs/frogcatgirl.webp"
   },
   {
     "id": "19yo-asian-woman",
