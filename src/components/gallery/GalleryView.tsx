@@ -78,11 +78,19 @@ export function GalleryView() {
     left: false,
     right: false,
   })
+  const [draggingPills, setDraggingPills] = useState(false)
   const contentRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const pillScrollRef = useRef<HTMLDivElement>(null)
   const pillInnerRef = useRef<HTMLDivElement>(null)
   const pillButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+  const pillDragRef = useRef<{
+    pointerId: number
+    startX: number
+    startScrollLeft: number
+    dragging: boolean
+  } | null>(null)
+  const suppressPillClickRef = useRef(false)
   const hasMeasuredPillRef = useRef(false)
   const prevPillKeyRef = useRef<string | null>(null)
   const isFirstViewSyncRef = useRef(true)
@@ -242,8 +250,28 @@ export function GalleryView() {
     setLightbox(null)
   }, [])
 
-  const pillMaskImage =
-    pillOverflow.left || pillOverflow.right
+  const finishPillDrag = useCallback((wrapper: HTMLDivElement, pointerId: number) => {
+    const drag = pillDragRef.current
+    if (!drag || drag.pointerId !== pointerId) return
+    pillDragRef.current = null
+    if (drag.dragging) {
+      setDraggingPills(false)
+      if (wrapper.hasPointerCapture?.(pointerId)) {
+        try {
+          wrapper.releasePointerCapture(pointerId)
+        } catch {
+          // Ignore if capture already released by browser
+        }
+      }
+      // Reset after synthetic click dispatch turn so a drag without click never eats keyboard activation.
+      requestAnimationFrame(() => {
+        suppressPillClickRef.current = false
+      })
+    }
+  }, [])
+
+  const canScrollPills = pillOverflow.left || pillOverflow.right
+  const pillMaskImage = canScrollPills
       ? `linear-gradient(to right, ${pillOverflow.left ? 'transparent 0, #000 14px' : '#000 0'}, ${pillOverflow.right ? '#000 calc(100% - 14px), transparent 100%' : '#000 100%'})`
       : undefined
 
@@ -266,7 +294,47 @@ export function GalleryView() {
               <div
                 ref={pillScrollRef}
                 onScroll={syncPillOverflow}
-                className="no-scrollbar min-w-0 flex-1 overflow-x-auto py-1 -my-1 sm:ml-2"
+                onPointerDown={(e) => {
+                  suppressPillClickRef.current = false
+                  if (e.pointerType === 'touch' || e.button !== 0) return
+                  const wrapper = pillScrollRef.current
+                  if (!wrapper || wrapper.scrollWidth - wrapper.clientWidth <= 1) return
+                  pillDragRef.current = {
+                    pointerId: e.pointerId,
+                    startX: e.clientX,
+                    startScrollLeft: wrapper.scrollLeft,
+                    dragging: false,
+                  }
+                }}
+                onPointerMove={(e) => {
+                  const drag = pillDragRef.current
+                  const wrapper = pillScrollRef.current
+                  if (!drag || !wrapper || drag.pointerId !== e.pointerId) return
+                  const dx = e.clientX - drag.startX
+                  if (!drag.dragging) {
+                    if (Math.abs(dx) < 6) return
+                    drag.dragging = true
+                    suppressPillClickRef.current = true
+                    setDraggingPills(true)
+                    try {
+                      wrapper.setPointerCapture(e.pointerId)
+                    } catch {
+                      // Ignore synthetic event environments
+                    }
+                  }
+                  wrapper.scrollLeft = drag.startScrollLeft - dx
+                }}
+                onPointerUp={(e) => finishPillDrag(e.currentTarget, e.pointerId)}
+                onPointerCancel={(e) => finishPillDrag(e.currentTarget, e.pointerId)}
+                onClickCapture={(e) => {
+                  if (!suppressPillClickRef.current) return
+                  suppressPillClickRef.current = false
+                  e.preventDefault()
+                  e.stopPropagation()
+                }}
+                className={`no-scrollbar min-w-0 flex-1 overflow-x-auto overscroll-x-contain touch-pan-x select-none py-1 -my-1 sm:ml-2 ${
+                  draggingPills ? 'cursor-grabbing [&_*]:!cursor-grabbing' : canScrollPills ? 'cursor-grab' : ''
+                }`}
                 style={
                   pillMaskImage
                     ? { maskImage: pillMaskImage, WebkitMaskImage: pillMaskImage }
