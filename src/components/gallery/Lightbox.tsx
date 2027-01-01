@@ -1097,7 +1097,7 @@ function MetaBadge({
         color: accent ? 'var(--accent-primary)' : 'var(--text-muted)',
       }}
     >
-      <span className="font-semibold">{label}</span>
+      <span className="sr-only sm:not-sr-only sm:font-semibold">{label}</span>
       <span className="font-medium">{value}</span>
       {loading &&
         (prefersReducedMotion ? (
