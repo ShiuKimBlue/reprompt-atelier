@@ -768,42 +768,51 @@ pre > code {
   scrollbar-color: #404040 transparent;
 }
 
-/* Gallery sticky header frosted glass + feathered scroll edge */
+/* Gallery sticky header: single continuous frosted glass + soft scroll edge */
 .gallery-header-surface {
-  background: var(--bg-main);
-  transition: background-color 200ms var(--motion-ease-out);
+  background: color-mix(in srgb, var(--bg-main) 62%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 30%,
+    rgba(0, 0, 0, 0.82) 46%,
+    rgba(0, 0, 0, 0.54) 61%,
+    rgba(0, 0, 0, 0.26) 77%,
+    rgba(0, 0, 0, 0.09) 89%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 30%,
+    rgba(0, 0, 0, 0.82) 46%,
+    rgba(0, 0, 0, 0.54) 61%,
+    rgba(0, 0, 0, 0.26) 77%,
+    rgba(0, 0, 0, 0.09) 89%,
+    transparent 100%
+  );
+  opacity: 0;
+  transition: opacity 200ms var(--motion-ease-out);
 }
 .gallery-header-surface[data-scrolled='true'] {
-  background: color-mix(in srgb, var(--bg-main) 72%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
+  opacity: 1;
 }
-[data-theme='dark'] .gallery-header-surface[data-scrolled='true'] {
-  background: color-mix(in srgb, var(--bg-main) 68%, transparent);
-}
-
-.gallery-scroll-edge {
-  background: color-mix(in srgb, var(--bg-main) 72%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
-}
-[data-theme='dark'] .gallery-scroll-edge {
-  background: color-mix(in srgb, var(--bg-main) 68%, transparent);
+[data-theme='dark'] .gallery-header-surface {
+  background: color-mix(in srgb, var(--bg-main) 56%, transparent);
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .gallery-header-surface {
-    border-bottom: 1px solid var(--border-color);
-  }
-  .gallery-header-surface[data-scrolled='true'] {
+    height: 100%;
     background: var(--bg-main);
+    border-bottom: 1px solid var(--border-color);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-  }
-  .gallery-scroll-edge {
-    display: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+    opacity: 1;
   }
 }
 

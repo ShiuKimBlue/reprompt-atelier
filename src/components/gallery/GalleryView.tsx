@@ -296,18 +296,12 @@ export function GalleryView() {
 
         {/* Content phase */}
         <div ref={contentRef} className="flex min-h-full flex-col">
-          {/* Sticky header with frosted glass + feathered scroll edge */}
+          {/* Sticky header with single continuous frosted scroll edge */}
           <div className="sticky top-0 z-10 shrink-0 p-2">
             <div
               aria-hidden="true"
               data-scrolled={headerScrolled ? 'true' : 'false'}
-              className="gallery-header-surface pointer-events-none absolute inset-0"
-            />
-            <div
-              aria-hidden="true"
-              className={`gallery-scroll-edge pointer-events-none absolute inset-x-0 top-full h-5 transition-opacity duration-200 ease-[var(--motion-ease-out)] sm:h-6 ${
-                headerScrolled ? 'opacity-100' : 'opacity-0'
-              }`}
+              className="gallery-header-surface pointer-events-none absolute inset-x-0 top-0 h-[calc(100%+2rem)]"
             />
             <div className="relative z-10 flex h-10 items-center gap-1.5 pl-10 pr-2 sm:gap-3 sm:pl-12 sm:pr-4 md:pl-4 md:pr-14">
               <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-light)] sm:flex">
