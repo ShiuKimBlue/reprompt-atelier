@@ -22,7 +22,7 @@ interface ChapterContentProps {
 function CatalogBar({ onOpenNav, title }: { onOpenNav?: () => void; title?: string }) {
   if (!onOpenNav) return null
   return (
-    <div className="shrink-0 border-b border-[var(--border-color)] bg-[var(--bg-main)] p-2 lg:hidden">
+    <div className="shrink-0 bg-[var(--bg-main)] p-2 lg:hidden">
       <div className="flex h-10 items-center gap-2.5 pl-12 pr-4 md:pl-4 md:pr-14">
         <Button
           type="button"

@@ -771,12 +771,10 @@ pre > code {
 /* Gallery sticky header frosted glass + feathered scroll edge */
 .gallery-header-surface {
   background: var(--bg-main);
-  border-bottom: 1px solid var(--border-color);
-  transition: background-color 200ms var(--motion-ease-out), border-color 200ms var(--motion-ease-out);
+  transition: background-color 200ms var(--motion-ease-out);
 }
 .gallery-header-surface[data-scrolled='true'] {
   background: color-mix(in srgb, var(--bg-main) 72%, transparent);
-  border-bottom-color: transparent;
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   backdrop-filter: blur(20px) saturate(160%);
 }
@@ -796,9 +794,11 @@ pre > code {
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .gallery-header-surface {
+    border-bottom: 1px solid var(--border-color);
+  }
   .gallery-header-surface[data-scrolled='true'] {
     background: var(--bg-main);
-    border-bottom-color: var(--border-color);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
