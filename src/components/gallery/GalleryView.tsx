@@ -79,6 +79,7 @@ export function GalleryView() {
     right: false,
   })
   const [draggingPills, setDraggingPills] = useState(false)
+  const [headerScrolled, setHeaderScrolled] = useState(false)
   const contentRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const pillScrollRef = useRef<HTMLDivElement>(null)
@@ -232,6 +233,14 @@ export function GalleryView() {
     return () => cancelAnimationFrame(frameId)
   }, [galleryViewMode, galleryHeroRequestId, selectedModel, scrollElementIntoView, scrollToPosition])
 
+  const syncHeaderScrolled = useCallback(() => {
+    const scroller = scrollContainerRef.current
+    const content = contentRef.current
+    if (!scroller || !content) return
+    const next = scroller.scrollTop > content.offsetTop + 4
+    setHeaderScrolled((prev) => (prev === next ? prev : next))
+  }, [])
+
   const scrollToContent = useCallback(() => {
     skipNextContentRestoreRef.current = true
     setGalleryViewMode('content')
@@ -277,15 +286,30 @@ export function GalleryView() {
 
   return (
     <div className="relative h-full overflow-clip">
-      <div ref={scrollContainerRef} className="h-full overflow-y-auto overflow-x-hidden scrollbar-gutter-stable">
+      <div
+        ref={scrollContainerRef}
+        onScroll={syncHeaderScrolled}
+        className="h-full overflow-y-auto overflow-x-hidden scrollbar-gutter-stable"
+      >
         {/* Hero */}
         <GalleryHero onStart={scrollToContent} />
 
         {/* Content phase */}
         <div ref={contentRef} className="flex min-h-full flex-col">
-          {/* Sticky header with model filter */}
-          <div className="sticky top-0 z-10 shrink-0 border-b border-[var(--border-color)] bg-[var(--bg-main)] p-2">
-            <div className="flex h-10 items-center gap-1.5 pl-10 pr-2 sm:gap-3 sm:pl-12 sm:pr-4 md:pl-4 md:pr-14">
+          {/* Sticky header with frosted glass + feathered scroll edge */}
+          <div className="sticky top-0 z-10 shrink-0 p-2">
+            <div
+              aria-hidden="true"
+              data-scrolled={headerScrolled ? 'true' : 'false'}
+              className="gallery-header-surface pointer-events-none absolute inset-0"
+            />
+            <div
+              aria-hidden="true"
+              className={`gallery-scroll-edge pointer-events-none absolute inset-x-0 top-full h-5 transition-opacity duration-200 ease-[var(--motion-ease-out)] sm:h-6 ${
+                headerScrolled ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+            <div className="relative z-10 flex h-10 items-center gap-1.5 pl-10 pr-2 sm:gap-3 sm:pl-12 sm:pr-4 md:pl-4 md:pr-14">
               <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-light)] sm:flex">
                 <Palette className="h-5 w-5 text-[var(--accent-primary)]" />
               </div>
