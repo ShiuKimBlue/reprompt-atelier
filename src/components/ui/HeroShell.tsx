@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import { BulbToggle } from '@/components/ui/BulbToggle'
 
 const PHRASE_INTERVAL_MS = 4500
 const HERO_HALO_SIZE = 400
@@ -86,6 +87,7 @@ export function HeroShell({
 
   return (
     <div className="relative isolate flex min-h-full flex-1 flex-col items-center justify-center overflow-hidden px-4 py-12 sm:px-6">
+      <BulbToggle className="md:hidden" />
       {showParticles && (
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           {Array.from({ length: 8 }).map((_, i) => (

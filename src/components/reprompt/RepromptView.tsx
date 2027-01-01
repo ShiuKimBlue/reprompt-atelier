@@ -923,7 +923,7 @@ export function RepromptView() {
         <div className={`shrink-0 border-b border-[var(--border-color)] bg-[var(--bg-main)] p-2 ${workspaceTransition === 'entering' ? 'reprompt-workspace-header-enter' : ''} ${workspaceTransition === 'leaving' ? 'reprompt-workspace-header-exit pointer-events-none' : ''}`}>
           <div
             key={`header-${headerSwapKey}`}
-            className={`mx-auto flex h-10 w-full max-w-3xl items-center gap-3 pl-12 pr-12 md:pl-4 md:pr-14 xl:px-4 ${
+            className={`mx-auto flex h-10 w-full max-w-3xl items-center gap-3 pl-12 pr-4 md:pl-4 md:pr-14 xl:px-4 ${
               headerSwapKey > 0 && workspaceTransition === 'idle' && !prefersReducedMotion
                 ? 'reprompt-mode-header-swap'
                 : ''

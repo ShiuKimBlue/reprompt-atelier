@@ -2,7 +2,7 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import { Lightbulb } from 'lucide-react'
 
-export function BulbToggle() {
+export function BulbToggle({ className = '' }: { className?: string }) {
   const { darkMode, toggleDarkMode } = useSettingsStore()
   const [flashing, setFlashing] = useState(false)
   const [rippling, setRippling] = useState(false)
@@ -35,7 +35,7 @@ export function BulbToggle() {
   const isOn = !darkMode
 
   return (
-    <div className="absolute top-[10px] right-[10px] z-40">
+    <div className={`absolute top-[10px] right-[10px] z-40 ${className}`}>
       <button
         onClick={handleToggle}
         role="switch"

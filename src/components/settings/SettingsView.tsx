@@ -689,7 +689,7 @@ export function SettingsView() {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div className="shrink-0 border-b border-[var(--border-color)] bg-[var(--bg-main)] p-2">
-        <div className="mx-auto flex h-10 w-full max-w-3xl items-center gap-3 pl-12 pr-12 md:pl-4 md:pr-14 xl:px-4">
+        <div className="mx-auto flex h-10 w-full max-w-3xl items-center gap-3 pl-12 pr-4 md:pl-4 md:pr-14 xl:px-4">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-light)]">
             <ModeIcon className="h-5 w-5 text-[var(--accent-primary)]" />
           </div>

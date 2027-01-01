@@ -285,7 +285,7 @@ export function GalleryView() {
         <div ref={contentRef} className="flex min-h-full flex-col">
           {/* Sticky header with model filter */}
           <div className="sticky top-0 z-10 shrink-0 border-b border-[var(--border-color)] bg-[var(--bg-main)] p-2">
-            <div className="flex h-10 items-center gap-1.5 pl-10 pr-10 sm:gap-3 sm:pl-12 sm:pr-12 md:pl-4 md:pr-14">
+            <div className="flex h-10 items-center gap-1.5 pl-10 pr-2 sm:gap-3 sm:pl-12 sm:pr-4 md:pl-4 md:pr-14">
               <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-light)] sm:flex">
                 <Palette className="h-5 w-5 text-[var(--accent-primary)]" />
               </div>

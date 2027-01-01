@@ -44,7 +44,7 @@ export function MainContent() {
       >
         <Menu className="h-5 w-5" />
       </Button>
-      <BulbToggle />
+      <BulbToggle className="hidden md:block" />
       <div
         key={activeTab}
         className={`h-full w-full ${renderedTab.animate && !prefersReducedMotion ? 'module-tab-enter' : ''}`}
