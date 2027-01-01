@@ -114,7 +114,7 @@
   },
   {
     "id": "east-asian-girl",
-    "title": "你在海边淋雨，我在给你拍照",
+    "title": "你在海边淋雨，我在旁边拍照",
     "prompt": "Extreme close-up cinematic photorealistic portrait of a beautiful young East Asian woman in her early 20s, delicate features, long jet-black wet hair heavily soaked with many fine glossy strands clinging to her forehead, cheeks and nose, wet hair strands dramatically crossing her face and casting intricate linear shadows across her skin, dewy glistening moist skin with strong specular highlights and water droplets under harsh natural sunlight, strong directional side lighting from upper left creating bright golden highlights on left side of face and deep dramatic shadows on the right, intense dark eyes with soft piercing gaze looking slightly off to the left of frame, slightly parted natural glossy lips, subtle natural flush on cheeks, wearing simple white collared shirt visible at the bottom, head gently tilted, intimate and vulnerable expression, razor sharp focus on eyes and facial details, extremely shallow depth of field, heavily blurred bright blue outdoor background, ultra detailed wet hair strands and skin texture, natural lighting only, filmic color grading, photorealistic, 8k --ar 2:3 --stylize 150",
     "model": "GPT Image 2",
     "resolution": "2K",
@@ -256,7 +256,7 @@
     "title": "牧濑红莉栖鱼眼镜头自拍",
     "prompt": "16:9, 2K, premium anime illustration with hard-shadow cel-shading.\n\nCute night scene: Makise Kurisu from Steins;Gate, clearly adult, in a modest maid-off-duty bedroom—white bedding, small nightlight, tidy shelf. Her underwear is laid out on the bed. The character's classic outfit—a white shirt, red tie, and a khaki jacket is hanging on the wall. She looks at the camera with shy curious wonder.\n\nOutfit: powder-blue ribbed tank top and cream low-waisted lounge shorts, homewear but showing the belly button.\n\nCharacter cues: waist-length, reddish-brown hair, soft periwinkle eyes, maid-room mood without full uniform. Extreme wide-angle / near-fisheye: face at frame edge; one eye large and bright; mouth slightly open; perspective exaggerates one ear and the other eye. Hard graphic shadows. Cute, non-explicit.",
     "model": "GPT Image 2",
-    "resolution": "2K",
+    "resolution": "1K",
     "format": "webp",
     "aspectRatio": "16:9",
     "imageUrl": "/images/gallery/Makise Kurisu Wideangle Lens.webp",
@@ -419,7 +419,7 @@
     "title": "蕾姆的深夜鱼眼自拍",
     "prompt": "16:9, 2K, premium anime illustration with hard-shadow cel-shading.\n\nCute night scene: Rem from Re:Zero, clearly adult, in a modest maid-off-duty bedroom—white bedding, small nightlight, tidy shelf. She looks at the camera with shy curious wonder.\n\nOutfit: powder-blue ribbed tank top and cream high-waisted lounge shorts, fully covered homewear.\n\nCharacter cues: short sky-blue hair, soft blue eyes, maid-room mood without full uniform. Extreme wide-angle / near-fisheye: face at frame edge; one eye large and bright; mouth slightly open; perspective exaggerates one ear and the other eye. Hard graphic shadows. Cute, non-explicit.",
     "model": "GPT Image 2",
-    "resolution": "2K",
+    "resolution": "1K",
     "format": "webp",
     "aspectRatio": "16:9",
     "imageUrl": "/images/gallery/Rem Wideangle Lens.webp",
@@ -531,7 +531,7 @@
   },
   {
     "id": "three-stacked-mobile-phone-photos",
-    "title": "三连拍手机自拍合集",
+    "title": "搞张三连拍发朋友圈",
     "prompt": "Ultra-realistic late-night flash selfie collage, three stacked mobile phone photos. Young female with shoulder-length dark hair, glowing skin, subtle blush, glossy pink lips, natural Korean-style makeup, wearing a blue-grey sleeveless tank top, silver chain necklace, hand on face, playful wink, looking sideways, making a kissing face. Direct flash creating highlights and deep shadows, dim bedroom background, casual selfie aesthetic, messy soft hair strands, ultra-realistic skin, sharp eye and lip details, Instagram/Tumblr style, 35mm photography, real light and shadow, ultra-sharp focus, high-definition resolution.",
     "model": "GPT Image 2",
     "resolution": "2K",
@@ -575,7 +575,7 @@
   },
   {
     "id": "goth-witch",
-    "title": "哥特白发魔女",
+    "title": "哥特女巫",
     "prompt": "# Subject — Character\n\nA clearly adult young woman with an ethereal gothic appearance, depicted in a sophisticated contemporary Japanese anime illustration style.\n\n- Short, messy platinum-white hair with layered, wispy strands and uneven bangs.\n- Large expressive olive-green eyes with intricate irises, subtle highlights and long delicate eyelashes.\n- Pale porcelain skin with soft pink blush across the cheeks.\n- Small delicate facial features, slightly parted lips and a calm, aloof expression.\n- A few tiny red decorative markings beneath one eye.\n- Long, thin red dangling earrings.\n- Small decorative ear piercings.\n\n# Pose & Composition\n\n- Vertical portrait composition, approximately 2:3 aspect ratio.\n- Three-quarter rear view, with the character looking back over her shoulder toward the viewer.\n- Upper body slightly twisted, creating an elegant S-shaped silhouette.\n- Seated sideways in a relaxed but slightly provocative pose.\n- One arm resting naturally near her lap.\n- Face turned toward the camera, maintaining direct eye contact.\n- Character occupies most of the frame.\n- Medium-close framing, showing the upper body and part of the seated pose.\n\n# Clothing & Accessories\n\n- Elaborate black gothic lingerie-inspired fashion.\n- Intricate black lace trim and delicate floral lace patterns.\n- Black satin fabric with subtle reflective highlights.\n- Corset-inspired crisscross lace-up details across the torso.\n- Thin black straps and asymmetric garment construction.\n- Decorative dangling fabric ribbons.\n- Elegant gothic punk fashion aesthetic.\n- Small dark ornamental accessories.\n\n# Tattoos & Decorative Details\n\n- Minimalist olive-green occult-inspired symbols tattooed on the upper arm.\n- Small abstract handwritten markings and geometric symbols.\n- Fine decorative body art.\n\n# Environment & Background\n\n- Minimalist, aged grayish-olive interior background.\n- Subtle distressed wall texture with uneven pigment distribution.\n- Strange supernatural green smoke formations floating around the character.\n- One prominent grotesque floating smoke creature resembling a skull or demonic face, with glowing reddish eyes and an exaggerated sinister grin.\n- Smaller curling tendrils of green vapor emerging from the bottom and sides of the composition.\n- An antique dark ornamental metal candlestick or decorative stand positioned along the left edge.\n- Mysterious occult atmosphere.\n\n# Art Style\n\n- Contemporary Japanese anime character illustration.\n- Dark gothic anime aesthetic.\n- Refined manga-inspired character design.\n- Semi-clean hand-drawn linework with subtle sketchy imperfections.\n- Delicate dark outlines, varying line weight.\n- Soft cel shading combined with painterly gradients.\n- Detailed facial rendering and expressive anime eyes.\n- Organic hand-painted details.\n- Sophisticated character illustration rather than a simplified cartoon.\n- Subtle grunge and vintage illustration influences.\n\n# Color Palette\n\n- Platinum white hair.\n- Muted olive-green eyes.\n- Pale warm ivory skin.\n- Deep black clothing.\n- Dusty gray-brown background.\n- Acidic moss-green supernatural smoke.\n- Small crimson-red accents in earrings and facial markings.\n\n# Lighting & Texture\n\n- Soft, diffused ambient lighting.\n- Gentle shadows and subtle skin highlights.\n- Muted contrast with rich black fabric details.\n- Fine paper grain and subtle analog noise.\n- Slightly faded vintage print appearance.\n- Matte surface texture.\n- Delicate color bleeding and imperfect pigment edges.\n\n# Mood & Atmosphere\n\nDark romanticism, gothic elegance, mysterious occult fantasy, rebellious individuality, quiet confidence, melancholic beauty, subtle grotesque surrealism.\n\n# Rendering Quality\n\nHighly detailed anime illustration, carefully rendered facial features, intricate hair strands, elaborate lace textures, sophisticated color harmony, cohesive character design, polished editorial-quality artwork.",
     "model": "GPT Image 2.5 Sunburst",
     "resolution": "2K",
@@ -586,7 +586,7 @@
   },
   {
     "id": "gengar-from-pok-mon",
-    "title": "工业工坊里的耿鬼",
+    "title": "耿鬼突袭！",
     "prompt": "## Subject\nA highly detailed stylized fantasy creature concept art illustration, featuring an enormous mischievous ghost monster, Gengar from Pokémon, with an exaggerated spiky silhouette, oversized glowing crimson-pink eyes, and an extremely wide sinister grin filled with irregular sharp teeth.\n\n## Art Direction\n- Contemporary Western fantasy concept art\n- Painterly digital illustration\n- Stylized realism\n- Expressive creature design\n- Exaggerated cartoon proportions combined with sophisticated environmental rendering\n- Whimsical dark fantasy atmosphere\n\n## Painting Technique\n- Rough painterly brushwork\n- Visible textured brush strokes\n- Imperfect hand-painted edges\n- Layered gouache-like textures\n- Subtle canvas grain\n- Analog film noise\n- Atmospheric depth\n- Organic, irregular surface details\n\n## Lighting & Color Palette\n- Cinematic moody lighting\n- Deep teal and midnight blue shadows\n- Cool cyan ambient illumination\n- Vivid magenta and fluorescent coral-pink highlights\n- Subtle violet atmospheric glow\n- Strong complementary color contrast\n- Soft reflected light\n- Selective emissive lighting\n\n## Environment\n- Mysterious retro-futuristic industrial workshop\n- Cluttered mechanical workbench\n- Vintage electronic equipment\n- Tangled wires and cables\n- Glowing indicator lights\n- Small industrial control devices\n- Atmospheric smoke and subtle volumetric lighting\n- Rich environmental storytelling\n\n## Composition\n- Dramatic low-angle perspective\n- Oversized foreground subject\n- Close-up framing\n- Asymmetrical composition\n- Organic silhouettes\n- Carefully layered foreground and background elements\n- Strong visual hierarchy\n\n## Rendering\n- Sophisticated concept art rendering\n- Painterly material definition\n- Controlled roughness\n- Nuanced color transitions\n- Cinematic atmosphere\n- Highly developed visual storytelling\n- Expressive shapes\n- Rich textural details\n\n## Aspect Ratio\n- Portrait orientation\n- 2:3",
     "model": "GPT Image 2.6",
     "resolution": "2K",
@@ -663,7 +663,7 @@
   },
   {
     "id": "adorable-young-asian-woman",
-    "title": "可爱的亚洲女孩自拍",
+    "title": "今天在家自拍",
     "prompt": "Photorealistic close-up selfie of an adorable young Asian woman, clearly adult, face filling most of the frame, head slightly tilted with cheek resting inside a cozy cream oversized hoodie sleeve. Long silky hair with soft curtain bangs covering one eye, big expressive eyes with winged eyeliner, fluffy lashes, natural glowing skin, dusty pink lips, gentle pout, sweet and cute expression.\n\nHoodie slipping off one shoulder, visible collarbone. Warm indoor lighting, soft beige-gray blurred background, shallow depth of field, ultra-detailed eye focus, realistic hair texture, cozy aesthetic, authentic webcam selfie vibe, muted pastel tones, high realism, portrait.",
     "model": "Nano Banana Pro",
     "resolution": "2K",
