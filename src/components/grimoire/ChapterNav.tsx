@@ -250,7 +250,7 @@ export function ChapterNav({
               <div
                 aria-hidden={!isOpen}
                 inert={!isOpen}
-                className={`ml-2 grid overflow-hidden transition-[grid-template-rows,opacity,transform] duration-200 ease-in-out ${
+                className={`ml-2 grid overflow-hidden transition-[grid-template-rows,opacity,translate] duration-200 ease-in-out ${
                   isOpen ? 'grid-rows-[1fr] opacity-100 translate-y-0' : 'grid-rows-[0fr] opacity-0 -translate-y-1'
                 }`}
               >
@@ -284,7 +284,7 @@ export function ChapterNav({
                           <div
                             aria-hidden={!isSectionOpen}
                             inert={!isSectionOpen}
-                            className={`ml-2 grid overflow-hidden transition-[grid-template-rows,opacity,transform] duration-200 ease-in-out ${
+                            className={`ml-2 grid overflow-hidden transition-[grid-template-rows,opacity,translate] duration-200 ease-in-out ${
                               isSectionOpen ? 'grid-rows-[1fr] opacity-100 translate-y-0' : 'grid-rows-[0fr] opacity-0 -translate-y-1'
                             }`}
                           >

@@ -171,7 +171,7 @@ export function GrimoireView() {
 
   const drawerMotion = prefersReducedMotion
     ? { transition: 'opacity 150ms ease-out' }
-    : { transition: `transform ${DRAWER_MS}ms ease-in-out, opacity ${DRAWER_MS}ms ease-out` }
+    : { transition: `translate ${DRAWER_MS}ms var(--motion-ease-out), opacity ${DRAWER_MS}ms ease-out` }
 
   const drawerPortal =
     typeof document !== 'undefined' &&

@@ -70,7 +70,7 @@ function ModeSubmenu({
 }) {
   return (
     <div
-      className={`grid transition-[grid-template-rows,opacity,transform,margin] duration-300 ease-out ${
+      className={`grid transition-[grid-template-rows,opacity,translate,margin] duration-300 ease-out ${
         open ? 'mt-1 grid-rows-[1fr] translate-y-0 opacity-100' : 'mt-0 grid-rows-[0fr] -translate-y-1 opacity-0 pointer-events-none'
       }`}
       aria-hidden={!open}
@@ -87,7 +87,7 @@ function ModeSubmenu({
                 tabIndex={open ? 0 : -1}
                 onClick={() => onModeClick(item.mode)}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-lg py-0 pl-2 pr-2 text-sm transition-[background-color,color,transform] duration-200 ease-[var(--motion-ease-out)] active:scale-[0.985] ${
+                className={`relative flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-lg py-0 pl-2 pr-2 text-sm transition-[background-color,color,scale] duration-200 ease-[var(--motion-ease-out)] active:scale-[0.985] ${
                   active
                     ? 'bg-[var(--accent-light)] font-medium text-[var(--accent-primary)]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'
@@ -95,7 +95,7 @@ function ModeSubmenu({
               >
                 <span
                   aria-hidden="true"
-                  className={`absolute left-0 top-1/2 h-3.5 w-[2.5px] -translate-y-1/2 rounded-r-full bg-[var(--accent-primary)] transition-[transform,opacity] duration-200 ease-[var(--motion-ease-out)] ${
+                  className={`absolute left-0 top-1/2 h-3.5 w-[2.5px] -translate-y-1/2 rounded-r-full bg-[var(--accent-primary)] transition-[scale,opacity] duration-200 ease-[var(--motion-ease-out)] ${
                     active ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0'
                   }`}
                 />
@@ -318,8 +318,8 @@ export function Sidebar() {
         ref={drawerRef}
         aria-hidden={!drawerIsInteractive}
         inert={!drawerIsInteractive}
-        className={`fixed inset-y-0 left-0 z-[61] flex w-64 -translate-x-full flex-col border-r border-[var(--border-color)] bg-[var(--bg-sidebar)] transition-[transform,width] duration-300 ease-in-out md:static md:z-auto md:translate-x-0 ${
-          drawerIsVisible ? 'translate-x-0' : 'pointer-events-none md:pointer-events-auto'
+        className={`fixed inset-y-0 left-0 z-[61] flex w-64 flex-col border-r border-[var(--border-color)] bg-[var(--bg-sidebar)] transition-[translate,width] duration-300 ease-[var(--motion-ease-out)] md:static md:z-auto md:translate-x-0 ${
+          drawerIsVisible ? 'translate-x-0' : '-translate-x-full pointer-events-none md:pointer-events-auto'
         } ${isDesktopExpanded ? 'md:w-64' : 'md:w-14'}`}
       >
         <div className="border-b border-[var(--border-color)] p-2">
@@ -350,7 +350,7 @@ export function Sidebar() {
                 type="button"
                 onClick={() => handleTabClick(tab.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative flex h-10 w-full cursor-pointer items-center rounded-lg transition-[background-color,color,transform] duration-200 ease-[var(--motion-ease-out)] active:scale-[0.985] ${
+                className={`relative flex h-10 w-full cursor-pointer items-center rounded-lg transition-[background-color,color,scale] duration-200 ease-[var(--motion-ease-out)] active:scale-[0.985] ${
                   primaryIsStrong
                     ? 'bg-[var(--accent-light)] font-medium text-[var(--accent-primary)]'
                     : isActive
@@ -360,7 +360,7 @@ export function Sidebar() {
               >
                 <span
                   aria-hidden="true"
-                  className={`absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-[var(--accent-primary)] transition-[transform,opacity] duration-200 ease-[var(--motion-ease-out)] ${
+                  className={`absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-[var(--accent-primary)] transition-[scale,opacity] duration-200 ease-[var(--motion-ease-out)] ${
                     primaryIsStrong ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0'
                   }`}
                 />
