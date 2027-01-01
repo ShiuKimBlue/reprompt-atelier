@@ -807,6 +807,29 @@ pre > code {
   }
 }
 
+/* Soft top scroll fade for text-browsing modules (Grimoire / Reprompt / Settings) */
+.scroll-edge-fade-top {
+  background: linear-gradient(
+    to bottom,
+    var(--bg-main) 0%,
+    color-mix(in srgb, var(--bg-main) 78%, transparent) 42%,
+    transparent 100%
+  );
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.45) 55%, transparent 100%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .scroll-edge-fade-top {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
 /* Respect reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
