@@ -55,7 +55,6 @@ function ThumbSquare({
       <img
         src={thumbSrc}
         alt=""
-        loading="lazy"
         decoding="async"
         className="lineage-thumb-img h-full w-full object-cover object-center select-none"
         draggable={false}

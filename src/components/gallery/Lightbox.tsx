@@ -106,8 +106,9 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   const [imgDims, setImgDims] = useState<{ w: number; h: number }>(() =>
     getCachedNaturalDims(item.imageUrl) ?? dimsFromAspectRatio(item.aspectRatio),
   )
-  const [fullLoaded, setFullLoaded] = useState(() => isFullImageLoaded(item.imageUrl))
-  const [fullFadeComplete, setFullFadeComplete] = useState(() => isFullImageLoaded(item.imageUrl))
+  const [fullLoaded, setFullLoaded] = useState(false)
+  const [fullFadeComplete, setFullFadeComplete] = useState(false)
+  const [instantFullKey, setInstantFullKey] = useState<string | null>(null)
   const [fullError, setFullError] = useState(false)
   const [thumbError, setThumbError] = useState(false)
   const [retryToken, setRetryToken] = useState(0)
@@ -123,6 +124,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   const [hasSwitched, setHasSwitched] = useState(false)
   const { status: copyStatus, copy, reset: resetCopy } = useCopyToClipboard()
   const overlayRef = useRef<HTMLDivElement>(null)
+  const fullImgRef = useRef<HTMLImageElement | null>(null)
   const phaseRef = useRef(phase)
   const latestItemIdRef = useRef(item.id)
   const currentItemRef = useRef(item)
@@ -189,12 +191,12 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     const previous = currentItemRef.current
     const prevHadError = bothFailedRef.current
     const switchId = ++switchCounterRef.current
-    const targetLoaded = isFullImageLoaded(target.imageUrl)
 
     clearThumbFadeTimer()
     retryTokenRef.current = 0
-    setFullLoaded(targetLoaded)
-    setFullFadeComplete(targetLoaded)
+    // Always verify the newly mounted <img> element instead of blindly trusting the JS cache Set.
+    setFullLoaded(false)
+    setFullFadeComplete(false)
     setFullError(false)
     setThumbError(false)
     setRetryToken(0)
@@ -226,7 +228,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
           ? null
           : {
               key: switchId,
-              imageUrl: isFullImageLoaded(previous.imageUrl) || !previous.thumbnailUrl
+              imageUrl: fullLoadedRef.current || !previous.thumbnailUrl
                 ? previous.imageUrl
                 : previous.thumbnailUrl,
               direction,
@@ -302,8 +304,51 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
   }, [fullFadeComplete])
 
   const loadingKey = `${slideEpoch}-${item.id}-${retryToken}`
+  const isInstantFull = instantFullKey === loadingKey
   const isAwaitingFull = !fullLoaded && !fullError && phase !== 'exiting'
   const showQualityLoading = isAwaitingFull && delayedLoadingKey === loadingKey
+
+  useEffect(() => {
+    const el = fullImgRef.current
+    if (!el || bothFailed) return
+    const targetUrl = item.imageUrl
+    if (el.complete && el.naturalWidth > 0) {
+      const targetId = item.id
+      const activeSwitch = switchCounterRef.current
+      const activeRetry = retryTokenRef.current
+      const w = el.naturalWidth
+      const h = el.naturalHeight
+      cacheNaturalDims(targetUrl, w, h)
+
+      const commitInstant = (markLoaded: boolean) => {
+        if (
+          !mountedRef.current ||
+          closingRef.current ||
+          switchCounterRef.current !== activeSwitch ||
+          latestItemIdRef.current !== targetId ||
+          retryTokenRef.current !== activeRetry
+        ) {
+          return
+        }
+        if (markLoaded) markFullImageLoaded(targetUrl, w, h)
+        setImgDims((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
+        setInstantFullKey(loadingKey)
+        setFullError(false)
+        setFullLoaded(true)
+        setFullFadeComplete(true)
+      }
+
+      if (el.decode) {
+        el.decode().then(() => commitInstant(true), () => commitInstant(false))
+      } else {
+        commitInstant(true)
+      }
+      return
+    }
+    if (isFullImageLoaded(targetUrl)) {
+      unmarkFullImageLoaded(targetUrl)
+    }
+  }, [bothFailed, item.id, item.imageUrl, loadingKey, retryToken])
 
   useEffect(() => {
     if (!isAwaitingFull) return
@@ -522,7 +567,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
       cacheNaturalDims(targetUrl, w, h)
     }
 
-    const commitDecoded = () => {
+    const commitDecoded = (markLoaded: boolean) => {
       if (
         !mountedRef.current ||
         closingRef.current ||
@@ -532,11 +577,15 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
       ) {
         return
       }
+      if (markLoaded) {
+        if (w > 0 && h > 0) {
+          markFullImageLoaded(targetUrl, w, h)
+        } else {
+          markFullImageLoaded(targetUrl)
+        }
+      }
       if (w > 0 && h > 0) {
-        markFullImageLoaded(targetUrl, w, h)
         setImgDims((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
-      } else {
-        markFullImageLoaded(targetUrl)
       }
       setFullError(false)
       setFullLoaded(true)
@@ -560,15 +609,15 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
     }
 
     if (fullLoadedRef.current) {
-      commitDecoded()
+      commitDecoded(true)
       return
     }
 
     // Decode off-thread before fading in so large PNGs never stall mid-transition
     if (el.decode) {
-      el.decode().then(commitDecoded, commitDecoded)
+      el.decode().then(() => commitDecoded(true), () => commitDecoded(false))
     } else {
-      commitDecoded()
+      commitDecoded(true)
     }
   }
 
@@ -886,13 +935,14 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
                   />
                 )}
                 <img
+                  ref={fullImgRef}
                   key={`${item.id}-${retryToken}`}
                   src={item.imageUrl}
                   alt={item.title}
                   className="absolute inset-0 h-full w-full object-contain select-none"
                   style={{
                     opacity: fullLoaded ? 1 : 0,
-                    transition: prefersReducedMotion ? 'none' : `opacity ${FULL_FADE_MS}ms ease-out`,
+                    transition: prefersReducedMotion || isInstantFull ? 'none' : `opacity ${FULL_FADE_MS}ms ease-out`,
                   }}
                   draggable={false}
                   onLoad={handleVisibleImgLoad}

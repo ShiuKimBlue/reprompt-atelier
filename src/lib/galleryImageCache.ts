@@ -52,7 +52,9 @@ export function preloadImageAsset(imageUrl: string): void {
       markFullImageLoaded(imageUrl, img.naturalWidth, img.naturalHeight)
     }
     if (img.decode) {
-      img.decode().then(done, done)
+      img.decode().then(done, () => {
+        inFlightPreloads.delete(imageUrl)
+      })
     } else {
       done()
     }
