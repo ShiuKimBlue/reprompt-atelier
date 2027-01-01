@@ -129,7 +129,7 @@ export function TableOfContents({ contentRef, content, loading = false }: TableO
     <aside
       aria-label={headings.length > 0 ? '本页目录' : undefined}
       aria-hidden={headings.length === 0 || undefined}
-      className="hidden w-64 max-h-full shrink-0 overflow-y-auto pt-14 pb-8 pr-6 xl:block"
+      className="hidden w-64 max-h-full shrink-0 overflow-y-auto pt-6 pb-8 pr-6 xl:block"
     >
       {loading && !content ? (
         <div className="space-y-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
