@@ -950,7 +950,7 @@ export function Lightbox({ item, items, allItems, originRect, onSelectItem, onCl
             data-lightbox-scroll={panelScrollUnified ? '' : undefined}
             className={`flex-1 flex flex-col min-h-0 ${panelScrollUnified ? 'overflow-y-auto' : 'overflow-hidden'} ${panelSlideClass}`}
           >
-            <div className="shrink-0 border-b border-[var(--border-color)] px-5 pt-4 pb-3 sm:px-6 sm:pt-5">
+            <div className="shrink-0 border-b border-[var(--border-color)] px-5 py-3.5 sm:px-6 sm:py-4">
               <h2 className="text-base font-semibold leading-snug text-[var(--text-primary)] sm:text-lg">
                 {item.title}
               </h2>
