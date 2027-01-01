@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { ArrowDown, Image, Layers, RotateCcw, Sparkles, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ScrollEdgeFade } from '@/components/ui/ScrollEdgeFade'
 import { useSettingsStore } from '@/stores/useSettingsStore'
 import { useRepromptStore } from '@/stores/useRepromptStore'
 import { useUIStore } from '@/stores/useUIStore'
@@ -939,6 +940,8 @@ export function RepromptView() {
           </div>
         </div>
 
+        <div className="relative flex flex-1 min-h-0 flex-col overflow-hidden">
+        <ScrollEdgeFade scrollRef={contentScrollRef} />
         <div ref={contentScrollRef} onScroll={updateScrollToBottomVisibility} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-gutter-stable">
           <div
             key={`content-${sessionSwapKey}`}
@@ -1009,6 +1012,7 @@ export function RepromptView() {
 
             </div>
           </div>
+        </div>
         </div>
 
         <div ref={composerDockRef} className={`absolute bottom-0 left-0 right-0 z-10 border-t border-[var(--border-color)] bg-[var(--bg-main)]/95 backdrop-blur supports-[backdrop-filter]:bg-[var(--bg-main)]/85 ${workspaceTransition === 'entering' ? 'reprompt-composer-enter' : ''} ${workspaceTransition === 'leaving' ? 'reprompt-composer-exit pointer-events-none' : ''}`}>

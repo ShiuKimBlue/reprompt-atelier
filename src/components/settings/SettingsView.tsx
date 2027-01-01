@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch'
 import { Slider as SliderPrimitive } from '@base-ui/react/slider'
 import { Separator } from '@/components/ui/separator'
 import { DisclosurePanel } from '@/components/ui/DisclosurePanel'
+import { ScrollEdgeFade } from '@/components/ui/ScrollEdgeFade'
 import {
   Check,
   Eye,
@@ -730,6 +731,8 @@ export function SettingsView() {
         </div>
       </div>
 
+      <div className="relative flex flex-1 min-h-0 flex-col overflow-hidden">
+      <ScrollEdgeFade scrollRef={pageRef} />
       <div
         ref={pageRef}
         className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-gutter-stable overscroll-y-contain"
@@ -863,6 +866,7 @@ export function SettingsView() {
             </span>
           </div>
         </div>
+      </div>
       </div>
     </div>
   )
